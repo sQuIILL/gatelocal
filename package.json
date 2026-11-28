@@ -2,6 +2,7 @@
   "name": "gatelocal",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Local pre-commit check of staged changes against the rules a repository already wrote down.",
   "type": "module",
   "bin": {
