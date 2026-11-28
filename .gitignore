@@ -1,0 +1,5 @@
+node_modules/
+.gatelocal/
+backtest*.tsv
+# Rule packs for private repositories; never publish.
+private-packs/

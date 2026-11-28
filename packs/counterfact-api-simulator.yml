@@ -1,0 +1,10 @@
+# Rules stated in counterfact/api-simulator AGENTS.md (line numbers as of 2026-11-27).
+# The rule was added to AGENTS.md on 2026-08-22 (7801970d).
+version: 1
+rules:
+  - id: tests-no-direct-fs
+    kind: forbid-import
+    message: In tests use usingTemporaryFiles() from using-temporary-files; do not import fs directly.
+    source: AGENTS.md:49
+    files: ['**/*.test.{ts,tsx,js,mjs,cjs,mts,cts}']
+    modules: ['fs', 'node:fs', 'fs/promises', 'node:fs/promises']

@@ -1,0 +1,26 @@
+# Rules stated in lgazo/drawio-mcp-server AGENTS.md (line numbers as of 2026-11-27).
+# The Logging discipline section was added on 2026-04-26 (5f8915d).
+# index.ts is allowed whole: AGENTS.md allows only its fatalLog constant, which a path glob cannot express.
+version: 1
+rules:
+  - id: server-no-raw-console
+    kind: forbid-added-pattern
+    message: Only the allowlisted files may call console.* or write to process.stdout/stderr; use the injected logger.
+    source: AGENTS.md:7, AGENTS.md:9, AGENTS.md:17
+    files: ['packages/drawio-mcp-server/src/**/*.ts']
+    allow:
+      - 'packages/drawio-mcp-server/src/mcp_console_logger.ts'
+      - 'packages/drawio-mcp-server/src/mcp_server_logger.ts'
+      - 'packages/drawio-mcp-server/src/standard_console_logger.ts'
+      - 'packages/drawio-mcp-server/src/index.ts'
+      - 'packages/drawio-mcp-server/src/prefetch-assets.ts'
+      - 'packages/drawio-mcp-server/src/**/*.test.ts'
+    pattern: '\bconsole\.\w+\s*\(|\bprocess\.(stdout|stderr)\.write\b'
+
+  - id: no-test-logger-in-production
+    kind: forbid-import
+    message: standard_console_logger is test-only; do not import it from production code.
+    source: AGENTS.md:12
+    files: ['packages/drawio-mcp-server/src/**/*.ts']
+    allow: ['packages/drawio-mcp-server/src/**/*.test.ts']
+    targets: ['packages/drawio-mcp-server/src/standard_console_logger.ts']

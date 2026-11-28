@@ -1,0 +1,29 @@
+{
+  "name": "gatelocal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local pre-commit check of staged changes against the rules a repository already wrote down.",
+  "type": "module",
+  "bin": {
+    "gatelocal": "src/cli.ts"
+  },
+  "scripts": {
+    "gatelocal": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "picomatch": "^4.0.7",
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/picomatch": "^4.0.3",
+    "tsx": "^4.23.15",
+    "vitest": "^4.1.12"
+  }
+}

@@ -1,0 +1,21 @@
+# Rules stated in unchainedshop/unchained AGENTS.md (line numbers as of 2026-11-27).
+# Both rules were added to AGENTS.md on 2026-08-26 (48216b0a3).
+version: 1
+rules:
+  - id: relative-import-ts-extension
+    kind: forbid-added-pattern
+    message: Relative imports must include the .ts extension, never extensionless.
+    source: AGENTS.md:40
+    files: ['packages/**/*.ts']
+    allow: ['**/*.d.ts']
+    # A relative specifier whose last path segment has no dot.
+    pattern: '(\bfrom\s+|\bimport\s*\(\s*|^\s*import\s+)[''"]\.{1,2}/([^''"]*/)?[^''"./]+[''"]'
+
+  - id: mongodb-only-in-core-modules
+    kind: forbid-import
+    message: Do not import @unchainedshop/mongodb outside core-* and infrastructure packages.
+    source: AGENTS.md:46
+    # packages/core (the orchestrator) is not a core-* module. Plugins are left out because
+    # AGENTS.md allows a plugin module factory to use it, which a path glob cannot tell apart.
+    files: ['packages/api/**', 'packages/platform/**', 'packages/core/**']
+    modules: ['@unchainedshop/mongodb', '@unchainedshop/mongodb/**']
