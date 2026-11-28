@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "Local pre-commit check of staged changes against the rules a repository already wrote down.",
+  "description": "Enforce the rules in your AGENTS.md or CLAUDE.md on every commit: a local pre-commit check of staged changes against rules the repository wrote down.",
   "type": "module",
   "bin": {
     "gatelocal": "src/cli.ts"
@@ -27,5 +27,23 @@
     "@types/picomatch": "^4.0.3",
     "tsx": "^4.23.15",
     "vitest": "^4.1.12"
+  },
+  "keywords": [
+    "agents-md",
+    "claude-md",
+    "pre-commit",
+    "git-hooks",
+    "coding-agents",
+    "ai-code-review",
+    "lint",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sQuIILL/gatelocal.git"
+  },
+  "homepage": "https://github.com/sQuIILL/gatelocal#readme",
+  "bugs": {
+    "url": "https://github.com/sQuIILL/gatelocal/issues"
   }
 }

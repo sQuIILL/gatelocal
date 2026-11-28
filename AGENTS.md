@@ -1,0 +1,37 @@
+# GateLocal: instructions for coding agents
+
+GateLocal checks staged git changes against rules a repository wrote down (usually in
+`AGENTS.md` or `CLAUDE.md`), turned into a YAML rule file. TypeScript, Node.js 20+, run with
+`tsx`; no build step.
+
+## Commands
+
+```bash
+npm install
+npm test                   # vitest, uses throwaway git repos in the OS temp folder
+npm run typecheck          # tsc --noEmit
+npm run gatelocal -- check --commit HEAD   # check the last commit against gatelocal.yml
+npm run eval:packs         # replay packs/ at their pinned commits (clones from GitHub)
+npm run eval:packs -- --drift
+```
+
+## Invariants
+
+- The CLI (`src/cli.ts` and what it imports) makes no network calls. Never import `node:http`, `node:https`, `node:net`, `node:dgram` or an HTTP client in `src/`.
+- Child processes are started only in `src/diff.ts`, through `git()` (`execFileSync`, no shell). The CLI runs only read-only git commands; `src/eval.ts`, used only by `scripts/eval-packs.ts`, is the one place allowed to clone, fetch or move `HEAD`.
+- Fail closed: an unknown key, unknown rule kind, bad regex or duplicate id in a rule file throws a `ConfigError`. Never skip or default a rule that cannot be understood.
+- Rules look only at lines a change adds. Every finding carries the rule's `source` (where the repository states the rule).
+- `packs/` holds rule files for public repositories only. Never add rules, names or paths from private repositories.
+
+## Adding a rule kind
+
+1. Add the kind to `RULE_KINDS`, its keys to `KIND_KEYS`, its interface to `Rule` and its parsing to `parseRule` in `src/config.ts`.
+2. Add `src/rules/<kind>.ts` exporting a `RuleCheck`, and a case in `checkRule` in `src/rules/index.ts`.
+3. Add tests in `tests/rules.test.ts` and rejection cases in `tests/config.test.ts`.
+4. Document it in the rule kind table in `README.md`.
+
+## Changing a pack in packs/
+
+- Every rule cites the line of the target's document it comes from.
+- After changing rules or GateLocal's behaviour, run `npm run eval:packs -- --update`, read the diff of `packs/*.expected.tsv`, and commit it with the change that caused it.
+- When `--drift` reports a changed document, re-read it, update the rules and `target.doc_commit`, then re-record.

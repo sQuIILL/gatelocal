@@ -1,0 +1,17 @@
+# GateLocal's own rules, from AGENTS.md. CI checks each pushed commit against them.
+version: 1
+rules:
+  - id: no-network-in-src
+    kind: forbid-import
+    message: The CLI makes no network calls; do not import network or HTTP client modules in src/.
+    source: AGENTS.md:20
+    files: ['src/**/*.ts']
+    modules: ['node:http', 'http', 'node:https', 'https', 'node:http2', 'http2', 'node:net', 'net', 'node:dgram', 'dgram', 'node:tls', 'tls', 'undici', 'axios', 'node-fetch', 'got']
+
+  - id: child-process-only-in-diff
+    kind: forbid-import
+    message: Start child processes only through git() in src/diff.ts.
+    source: AGENTS.md:21
+    files: ['src/**/*.ts']
+    allow: ['src/diff.ts']
+    modules: ['node:child_process', 'child_process']
