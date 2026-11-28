@@ -1,7 +1,7 @@
 # GateLocal: instructions for coding agents
 
 GateLocal checks staged git changes against rules a repository wrote down (usually in
-`AGENTS.md` or `CLAUDE.md`), turned into a YAML rule file. TypeScript, Node.js 20+, run with
+`AGENTS.md` or `CLAUDE.md`), turned into a YAML rule file. TypeScript, Node.js 20.6+, run with
 `tsx`; no build step.
 
 ## Commands
