@@ -10,9 +10,12 @@ written by people and by coding agents (Claude Code, Codex, Cursor, Copilot or a
 Many repositories keep instructions for coding agents in `AGENTS.md` or `CLAUDE.md`: "do not
 import X here", "never commit `.env`", "change the contract together with its test". Those files
 are context for the agent, not enforcement, and nothing tells you when a commit breaks them.
-In one study, an agent left instruction-file violations in 33% of its patches on 300 SWE-bench
-Lite tasks; with automatic checks generated from the instructions, about 12%
-([ContextCov, arXiv 2603.00822](https://arxiv.org/abs/2603.00822)).
+In one study, an agent with an `AGENTS.md` in context left violations of it in 99 of 300
+SWE-bench Lite patches (33%). When checks generated from the instructions reported violations
+back to the agent and it could revise its patch up to five times, 35 patches (12%) still had
+violations ([ContextCov, arXiv 2603.00822](https://arxiv.org/abs/2603.00822)). The study's
+author wrote the instruction files and scored the patches with those same checks, on 12 mostly
+Python repositories; GateLocal checks at commit time and was not part of that study.
 
 GateLocal turns the rules that can be checked mechanically into a small YAML file and checks
 every commit against it, on your machine:
