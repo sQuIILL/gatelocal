@@ -1,13 +1,17 @@
 {
   "name": "gatelocal",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
-  "description": "Enforce the rules in your AGENTS.md or CLAUDE.md on every commit: a local pre-commit check of staged changes against rules the repository wrote down.",
+  "description": "Enforce the rules in your AGENTS.md or CLAUDE.md with a local pre-commit hook.",
   "type": "module",
   "bin": {
-    "gatelocal": "src/cli.ts"
+    "gatelocal": "bin/gatelocal.mjs"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "!src/eval.ts"
+  ],
   "scripts": {
     "gatelocal": "tsx src/cli.ts",
     "test": "vitest run",
@@ -15,27 +19,34 @@
     "eval:packs": "tsx scripts/eval-packs.ts"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.6.0"
   },
   "dependencies": {
     "picomatch": "^4.0.7",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "@types/picomatch": "^4.0.3",
-    "tsx": "^4.23.15",
     "vitest": "^4.1.12"
   },
   "keywords": [
     "agents-md",
     "claude-md",
+    "claude-code",
     "pre-commit",
     "git-hooks",
     "coding-agents",
+    "ai-agents",
     "ai-code-review",
+    "guardrails",
     "lint",
+    "linter",
+    "codex",
+    "cursor",
+    "developer-tools",
     "typescript"
   ],
   "repository": {

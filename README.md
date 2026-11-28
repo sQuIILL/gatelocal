@@ -27,7 +27,7 @@ every commit against it, on your machine:
 - **Measured before it blocks.** `backtest` replays a repository's history to show what a rule
   would have caught; `mark` and `stats` track how many findings were real.
 
-Status: early (0.1.0). Not published to npm yet; run it from a clone.
+Status: early (0.1.0).
 
 ## Example
 
@@ -45,14 +45,15 @@ GateLocal: 1 finding(s) in commit cddce603250f
 
 ## Quick start
 
-Requires Node.js 20 or newer and `git`.
+Requires Node.js 20.6 or newer and `git`.
 
 ```bash
-git clone https://github.com/sQuIILL/gatelocal.git
-cd gatelocal
-npm install
-alias gatelocal="npx --prefix $PWD tsx $PWD/src/cli.ts"
+npm install --save-dev gatelocal   # in the repository you want to check
+npx gatelocal check
 ```
+
+or install it once for all repositories with `npm install -g gatelocal`. The package ships its
+TypeScript sources and runs them with `tsx`; there is no build step.
 
 Then, in the repository you want to check:
 
@@ -89,8 +90,11 @@ Put this in `.git/hooks/pre-commit` of the repository you want to check and make
 
 ```sh
 #!/bin/sh
-exec npx --prefix /path/to/gatelocal tsx /path/to/gatelocal/src/cli.ts check --report-only
+exec ./node_modules/.bin/gatelocal check --report-only
 ```
+
+This calls the copy installed in the repository directly, so the hook never reaches the npm
+registry. With a global install, use `exec gatelocal check --report-only`.
 
 Start with `--report-only`: findings are shown but the commit goes through. Remove the flag
 once the rules have proven themselves (see [Measuring a rule file](#measuring-a-rule-file)).
