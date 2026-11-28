@@ -92,17 +92,23 @@ export function unquoteGitPath(raw: string): string {
   return Buffer.from(bytes).toString('utf8');
 }
 
-/** Parses `git diff -U0` output into added lines per new path. */
+/**
+ * Parses `git diff -U0` output into added lines per new path.
+ * `--- ` and `+++ ` are file headers only between `diff --git` and the first hunk; inside a hunk
+ * they are a removed line starting with `-- ` or an added line starting with `++ `.
+ */
 export function parseAddedLines(patch: string): Map<string, AddedLine[]> {
   const result = new Map<string, AddedLine[]>();
   let current: AddedLine[] | null = null;
+  let inHeader = false;
   let nextLine = 0;
   for (const line of patch.split('\n')) {
     if (line.startsWith('diff --git ')) {
       current = null;
+      inHeader = true;
       continue;
     }
-    if (line.startsWith('+++ ')) {
+    if (inHeader && line.startsWith('+++ ')) {
       const target = unquoteGitPath(line.slice(4));
       if (target === '/dev/null') {
         current = null;
@@ -113,9 +119,10 @@ export function parseAddedLines(patch: string): Map<string, AddedLine[]> {
       }
       continue;
     }
-    if (line.startsWith('--- ')) continue;
+    if (inHeader && line.startsWith('--- ')) continue;
     const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
     if (hunk) {
+      inHeader = false;
       nextLine = Number(hunk[1]);
       continue;
     }

@@ -34,6 +34,24 @@ describe('diff parsing', () => {
     ]);
   });
 
+  it('keeps added and removed lines that look like file headers', () => {
+    const patch = [
+      'diff --git a/a.md b/a.md',
+      '--- a/a.md',
+      '+++ b/a.md',
+      '@@ -1 +1,3 @@',
+      '--- removed',
+      '+++ added',
+      '+after',
+      '+--- also added',
+    ].join('\n');
+    expect(parseAddedLines(patch).get('a.md')).toEqual([
+      { line: 1, text: '++ added' },
+      { line: 2, text: 'after' },
+      { line: 3, text: '--- also added' },
+    ]);
+  });
+
   it('unquotes git C-style paths', () => {
     expect(unquoteGitPath('"b/a\\"b\\tc"')).toBe('b/a"b\tc');
     expect(unquoteGitPath('"b/\\305\\274"')).toBe('b/ż');
@@ -75,6 +93,23 @@ describe('change sets from a real repository', () => {
     ]);
     expect(later.readFile('a.ts')).toBe('one\ntwo\n');
     expect(commitChanges(repo.dir, root).readFile('a.ts')).toBe('one\n');
+  });
+
+  it('keeps reading added lines after one that starts with "++ "', () => {
+    repo = new TempRepo();
+    repo.write('a.md', 'a\n');
+    repo.commit('root');
+    repo.write('a.md', 'a\n++ x\nafter\n').stage('a.md');
+    expect(stagedChanges(repo.dir).files).toEqual([
+      {
+        status: 'modified',
+        path: 'a.md',
+        added: [
+          { line: 2, text: '++ x' },
+          { line: 3, text: 'after' },
+        ],
+      },
+    ]);
   });
 
   it('reports deletions without added lines', () => {
