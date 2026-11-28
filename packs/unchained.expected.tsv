@@ -1,0 +1,3 @@
+commit	date	subject	rule	path	line	fate	detail
+bf388b5a6177	2026-09-29	feat(ticketing): built-in ticket management (#693)	relative-import-ts-extension	packages/ticketing/admin-plugin/src/hooks/useCancelEvent.ts	3	gone_at_head	import { TicketEventDetailQuery } from './useEventProduct';
+bf388b5a6177	2026-09-29	feat(ticketing): built-in ticket management (#693)	relative-import-ts-extension	packages/ticketing/admin-plugin/src/hooks/useEventProduct.ts	3	gone_at_head	import { parseUniqueId } from '../utils/misc';

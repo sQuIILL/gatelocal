@@ -3,3 +3,4 @@ node_modules/
 backtest*.tsv
 # Rule packs for private repositories; never publish.
 private-packs/
+.eval-cache/

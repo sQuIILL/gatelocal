@@ -66,9 +66,27 @@ export type Rule =
   | RequireCompanionRule
   | RequireAlongsideRule;
 
+/**
+ * The public repository a rule pack was written for. Only pack evaluation uses it
+ * (`scripts/eval-packs.ts`); `check` and `backtest` ignore it.
+ */
+export interface Target {
+  /** GitHub `owner/name`. */
+  repo: string;
+  /** File the rules were written from, e.g. `AGENTS.md`. */
+  doc: string;
+  /** Last commit that changed `doc` when the rules were written (full hash). */
+  doc_commit: string;
+  /** First day the backtest covers (YYYY-MM-DD), usually the day the rules appeared in `doc`. */
+  since: string;
+  /** Commit the expected backtest results were recorded at (full hash). */
+  pinned: string;
+}
+
 export interface Config {
   version: 1;
   rules: Rule[];
+  target?: Target;
 }
 
 const BASE_KEYS = ['id', 'kind', 'message', 'source', 'files', 'allow'];
@@ -166,6 +184,32 @@ function parseRule(raw: unknown, index: number): Rule {
   }
 }
 
+const TARGET_FORMATS: Record<keyof Target, [RegExp, string]> = {
+  repo: [/^[\w.-]+\/[\w.-]+$/, 'GitHub owner/name'],
+  doc: [/^[^\s].*$/, 'a repo-relative path'],
+  doc_commit: [/^[0-9a-f]{40}$/, 'a full 40-character commit hash'],
+  since: [/^\d{4}-\d{2}-\d{2}$/, 'a YYYY-MM-DD date'],
+  pinned: [/^[0-9a-f]{40}$/, 'a full 40-character commit hash'],
+};
+
+function parseTarget(raw: unknown, origin: string): Target {
+  const where = `${origin}: target`;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail(where, 'must be a mapping');
+  const r = raw as Raw;
+  const keys = Object.keys(TARGET_FORMATS) as Array<keyof Target>;
+  for (const key of Object.keys(r)) {
+    if (!keys.includes(key as keyof Target)) fail(where, `unknown key "${key}"`);
+  }
+  const out = {} as Target;
+  for (const key of keys) {
+    const value = r[key];
+    const [format, expected] = TARGET_FORMATS[key];
+    if (typeof value !== 'string' || !format.test(value)) fail(where, `"${key}" must be ${expected}`);
+    out[key] = value;
+  }
+  return out;
+}
+
 export function parseConfig(text: string, origin = 'gatelocal.yml'): Config {
   let doc: unknown;
   try {
@@ -176,7 +220,7 @@ export function parseConfig(text: string, origin = 'gatelocal.yml'): Config {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) fail(origin, 'must be a mapping');
   const d = doc as Raw;
   for (const key of Object.keys(d)) {
-    if (key !== 'version' && key !== 'rules') fail(origin, `unknown top-level key "${key}"`);
+    if (key !== 'version' && key !== 'rules' && key !== 'target') fail(origin, `unknown top-level key "${key}"`);
   }
   if (d.version !== 1) fail(origin, '"version" must be 1');
   if (!Array.isArray(d.rules) || d.rules.length === 0) fail(origin, '"rules" must be a non-empty list');
@@ -186,7 +230,7 @@ export function parseConfig(text: string, origin = 'gatelocal.yml'): Config {
     if (seen.has(rule.id)) fail(origin, `duplicate rule id "${rule.id}"`);
     seen.add(rule.id);
   }
-  return { version: 1, rules };
+  return d.target === undefined ? { version: 1, rules } : { version: 1, rules, target: parseTarget(d.target, origin) };
 }
 
 export function loadConfig(path: string): Config {

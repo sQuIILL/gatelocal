@@ -1,6 +1,12 @@
 # Rules stated in unchainedshop/unchained AGENTS.md (line numbers as of 2026-11-27).
 # Both rules were added to AGENTS.md on 2026-08-26 (48216b0a3).
 version: 1
+target:
+  repo: unchainedshop/unchained
+  doc: AGENTS.md
+  doc_commit: 561c8e5752efb66ffae2c078ce1c7c8d28b0ae8f
+  since: '2026-08-26'
+  pinned: 413f3378f44dc6be772ffda8f66ca289e2cc53dc
 rules:
   - id: relative-import-ts-extension
     kind: forbid-added-pattern

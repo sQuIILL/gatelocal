@@ -100,8 +100,29 @@ Every rule has `id`, `kind`, `message`, `source` (where the repository states th
 | `require-alongside` | An added line matching `when` in a file that, after the change, does not match `require` | `when`, `require`, `flags` |
 
 Imports are read with the TypeScript parser, so an import inside a string or comment is not
-reported. The `packs/` folder has rule files for three public repositories, written from their
-`AGENTS.md`.
+reported.
+
+## Rule packs for public repositories
+
+`packs/` has rule files for three public repositories, written from their `AGENTS.md`. Each
+one has a `target` block that `check` and `backtest` ignore:
+
+```yaml
+target:
+  repo: lgazo/drawio-mcp-server   # GitHub owner/name
+  doc: AGENTS.md                  # where the rules come from
+  doc_commit: e7ddb4a0e097…       # last commit that changed doc when the rules were written
+  since: '2026-04-26'             # first day the backtest covers
+  pinned: a8be08f1b645…           # commit the expected results were recorded at
+```
+
+`npm run eval:packs` replays every pack at its pinned commit and compares the result with
+`packs/<name>.expected.tsv`; a difference means GateLocal's behaviour changed.
+`npm run eval:packs -- --drift` reports packs whose document changed upstream since
+`doc_commit`, which means the rules need a human re-read. `--update` re-records the expected
+files. Unlike the CLI, this script uses the network: it clones the target repositories into
+`.eval-cache/` (nothing from them is checked out or run). Both checks run weekly in GitHub
+Actions (`.github/workflows/packs.yml`).
 
 ## Measuring a rule file
 

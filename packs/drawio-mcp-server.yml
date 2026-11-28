@@ -2,6 +2,12 @@
 # The Logging discipline section was added on 2026-04-26 (5f8915d).
 # index.ts is allowed whole: AGENTS.md allows only its fatalLog constant, which a path glob cannot express.
 version: 1
+target:
+  repo: lgazo/drawio-mcp-server
+  doc: AGENTS.md
+  doc_commit: e7ddb4a0e097bbeff58ccc6c673dc076cf069381
+  since: '2026-04-26'
+  pinned: a8be08f1b6458cb939996553c7509a594d11a926
 rules:
   - id: server-no-raw-console
     kind: forbid-added-pattern

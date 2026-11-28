@@ -47,4 +47,34 @@ describe('config', () => {
     expect(() => parseConfig(text)).toThrow(ConfigError);
     expect(() => parseConfig(text)).toThrow(message);
   });
+
+  const sha = 'a'.repeat(40);
+  const target = (fields: string) => `${ok}target:\n${fields}`;
+  const fullTarget = `  repo: owner/name\n  doc: AGENTS.md\n  doc_commit: ${sha}\n  since: 2026-04-26\n  pinned: ${sha}\n`;
+
+  it('has no target unless one is given', () => {
+    expect(parseConfig(ok).target).toBeUndefined();
+  });
+
+  it('parses a target block', () => {
+    expect(parseConfig(target(fullTarget)).target).toEqual({
+      repo: 'owner/name',
+      doc: 'AGENTS.md',
+      doc_commit: sha,
+      since: '2026-04-26',
+      pinned: sha,
+    });
+  });
+
+  const brokenTargets: Array<[string, string, RegExp]> = [
+    ['missing pinned', fullTarget.replace(/  pinned:.*\n/, ''), /"pinned" must be a full 40-character commit hash/],
+    ['short hash', fullTarget.replace(`doc_commit: ${sha}`, 'doc_commit: abc123'), /"doc_commit" must be a full/],
+    ['repo without owner', fullTarget.replace('owner/name', 'name'), /"repo" must be GitHub owner\/name/],
+    ['bad date', fullTarget.replace('2026-04-26', 'April 2026'), /"since" must be a YYYY-MM-DD date/],
+    ['unknown key', `${fullTarget}  branch: main\n`, /unknown key "branch"/],
+  ];
+  it.each(brokenTargets)('throws on target with %s', (_name, fields, message) => {
+    expect(() => parseConfig(target(fields))).toThrow(ConfigError);
+    expect(() => parseConfig(target(fields))).toThrow(message);
+  });
 });

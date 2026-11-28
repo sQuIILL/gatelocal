@@ -1,6 +1,12 @@
 # Rules stated in counterfact/api-simulator AGENTS.md (line numbers as of 2026-11-27).
 # The rule was added to AGENTS.md on 2026-08-22 (7801970d).
 version: 1
+target:
+  repo: counterfact/api-simulator
+  doc: AGENTS.md
+  doc_commit: 61a6d3f97638ff56f735f8e2ffde95061e9114fa
+  since: '2026-08-22'
+  pinned: 67a833c900eb72ef603269c52ee731e21b00bc5e
 rules:
   - id: tests-no-direct-fs
     kind: forbid-import
