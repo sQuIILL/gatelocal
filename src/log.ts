@@ -117,3 +117,49 @@ export function weeklyStats(events: LogEvent[]): WeekStats[] {
   }
   return [...weeks.values()].sort((a, b) => a.week.localeCompare(b.week));
 }
+
+export interface RepoSummary {
+  runs: number;
+  findings: number;
+  hit: number;
+  false: number;
+  unmarked: number;
+  /** Newest finding of each unmarked group, newest first. */
+  open: FindingEvent[];
+}
+
+/**
+ * One repository's totals, optionally only events at or after `since`. Every check that stages the
+ * same problem logs it again (a retried commit, a manual run of the hook), so findings are grouped by
+ * rule, path, line and detail: a group counts once, and the latest mark on any of its ids marks it.
+ */
+export function summarize(events: LogEvent[], since?: Date): RepoSummary {
+  const marks = new Map<string, { verdict: Verdict; order: number }>();
+  events.forEach((e, order) => {
+    if (e.type === 'mark') marks.set(e.id, { verdict: e.verdict, order });
+  });
+  const inRange = (at: string) => since === undefined || new Date(at) >= since;
+  const groups = new Map<string, { newest: FindingEvent; verdict?: Verdict; order: number }>();
+  let runs = 0;
+  for (const e of events) {
+    if (!inRange(e.at)) continue;
+    if (e.type === 'run') runs += 1;
+    if (e.type !== 'finding') continue;
+    const key = `${e.rule}\0${e.path}\0${e.line}\0${e.detail}`;
+    const group = groups.get(key) ?? { newest: e, order: -1 };
+    if (e.at >= group.newest.at) group.newest = e;
+    const mark = marks.get(e.id);
+    if (mark && mark.order > group.order) Object.assign(group, { verdict: mark.verdict, order: mark.order });
+    groups.set(key, group);
+  }
+  const all = [...groups.values()];
+  const open = all.filter((g) => g.verdict === undefined).map((g) => g.newest);
+  return {
+    runs,
+    findings: all.length,
+    hit: all.filter((g) => g.verdict === 'hit').length,
+    false: all.filter((g) => g.verdict === 'false').length,
+    unmarked: open.length,
+    open: open.sort((a, b) => b.at.localeCompare(a.at)),
+  };
+}

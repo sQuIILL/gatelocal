@@ -7,6 +7,8 @@
  *       Staged checks are logged to <git-common-dir>/gatelocal/log.jsonl.
  *   gatelocal mark <id> hit|false [--repo DIR]
  *   gatelocal stats [--repo DIR]
+ *   gatelocal report [DIR...] [--since DATE]
+ *       Totals for several repositories and every unmarked finding, with its mark command.
  *   gatelocal backtest --since DATE [--repo DIR] [--config FILE] [--out FILE]
  *
  * Exit 2 on a usage, config or git error. Nothing leaves the machine.
@@ -17,14 +19,15 @@ import { parseArgs } from 'node:util';
 import { backtest, backtestSummary, backtestTsv } from './backtest.js';
 import { loadConfig } from './config.js';
 import { commitChanges, stagedChanges } from './diff.js';
-import { logPath, readLog, recordMark, recordRun, weeklyStats, type Verdict } from './log.js';
-import { formatReport } from './report.js';
+import { logPath, readLog, recordMark, recordRun, summarize, weeklyStats, type Verdict } from './log.js';
+import { formatReport, formatSummaries } from './report.js';
 import { runRules } from './rules/index.js';
 
 const USAGE = `Usage:
   gatelocal check [--repo DIR] [--config FILE] [--commit SHA] [--report-only] [--json]
   gatelocal mark <id> hit|false [--repo DIR]
   gatelocal stats [--repo DIR]
+  gatelocal report [DIR...] [--since DATE]
   gatelocal backtest --since DATE [--repo DIR] [--config FILE] [--out FILE]`;
 
 function main(argv: string[]): number {
@@ -80,6 +83,20 @@ function main(argv: string[]): number {
       }
       console.log('week\truns\tfindings\thit\tfalse\tunmarked');
       for (const w of weeks) console.log([w.week, w.runs, w.findings, w.hit, w.false, w.unmarked].join('\t'));
+      return 0;
+    }
+    case 'report': {
+      let since: Date | undefined;
+      if (values.since !== undefined) {
+        since = new Date(values.since);
+        if (Number.isNaN(since.getTime())) {
+          console.error(`report: --since "${values.since}" is not a date (use e.g. 2026-11-23)`);
+          return 2;
+        }
+      }
+      const repos = (rest.length > 0 ? rest : ['.']).map((dir) => resolve(dir));
+      const rows = repos.map((dir) => ({ repo: dir, summary: summarize(readLog(logPath(dir)), since) }));
+      console.log(formatSummaries(rows));
       return 0;
     }
     case 'backtest': {

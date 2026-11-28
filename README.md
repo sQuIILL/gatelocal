@@ -69,6 +69,7 @@ Then, in the repository you want to check:
 gatelocal check [--repo DIR] [--config FILE] [--commit SHA] [--report-only] [--json]
 gatelocal mark <id> hit|false [--repo DIR]
 gatelocal stats [--repo DIR]
+gatelocal report [DIR...] [--since DATE]
 gatelocal backtest --since DATE [--repo DIR] [--config FILE] [--out FILE]
 ```
 
@@ -77,6 +78,9 @@ gatelocal backtest --since DATE [--repo DIR] [--config FILE] [--out FILE]
   defaults to `gatelocal.yml` in the repository root. `--json` prints machine-readable output.
 - `mark` records whether a finding was a real problem (`hit`) or a false alarm (`false`).
 - `stats` prints runs, findings and verdicts per ISO week.
+- `report` prints totals for one or more repositories (the current one by default) and lists
+  every finding not marked yet, each with the `mark` command that marks it. A problem logged
+  by several runs, such as a retried commit, counts once, and marking any of its ids marks it.
 - `backtest` checks every first-parent commit since a date and writes a TSV with one row per
   finding.
 
@@ -147,6 +151,13 @@ A rule that fires too often gets the hook uninstalled, so measure before blockin
    remove lines too.
 2. Install the hook with `--report-only` and mark each finding with `mark <id> hit|false`.
 3. Read `stats` every week. Block commits only when false alarms are rare.
+
+When coding agents make most commits, the hook's output goes to the agent and you may never see
+it. Once a week, run `report` over every repository that has the hook and mark what it lists:
+
+```sh
+gatelocal report ~/dev/app ~/dev/api --since 2026-11-23
+```
 
 Findings and verdicts are appended to `<git-common-dir>/gatelocal/log.jsonl`, inside the
 repository's `.git` directory, so the log is never committed. Runs with `--commit` are not
