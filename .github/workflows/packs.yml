@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
+  # A change to GateLocal or a pack shows its effect on the packs right away, not a week later.
+  push:
+    branches: [main]
+    paths: ['src/**', 'scripts/**', 'packs/**', '.github/workflows/packs.yml']
 
 permissions:
   contents: read
