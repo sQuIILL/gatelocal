@@ -4,6 +4,6 @@
   "description": "Dependencies Claude Code installs with the GateLocal plugin. Keep the gatelocal version equal to the plugin version.",
   "license": "MIT",
   "dependencies": {
-    "gatelocal": "0.3.0"
+    "gatelocal": "0.4.0"
   }
 }

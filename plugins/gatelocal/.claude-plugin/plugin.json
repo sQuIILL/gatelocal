@@ -1,7 +1,7 @@
 {
   "name": "gatelocal",
   "displayName": "GateLocal",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Turn the rules in AGENTS.md or CLAUDE.md into checks: draft gatelocal.yml with you, and log every edit or git add that breaks it, before it is committed. Local, no LLM in the check.",
   "author": {
     "name": "Sebastian Piekarczyk",
