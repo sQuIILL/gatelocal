@@ -1,0 +1,11 @@
+# Hook for the pre-commit framework (https://pre-commit.com). GateLocal reads the staged diff
+# itself, so it gets no file names and runs on every commit.
+- id: gatelocal
+  name: GateLocal (rules from AGENTS.md / CLAUDE.md)
+  description: Check staged changes against gatelocal.yml.
+  entry: gatelocal check
+  language: node
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit]
+  minimum_pre_commit_version: '3.2.0'

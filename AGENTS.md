@@ -36,3 +36,9 @@ npm run eval:packs -- --drift
 - Every rule cites the line of the target's document it comes from.
 - After changing rules or GateLocal's behaviour, run `npm run eval:packs -- --update`, read the diff of `packs/*.expected.tsv`, and commit it with the change that caused it.
 - When `--drift` reports a changed document, re-read it, update the rules and `target.doc_commit`, then re-record.
+
+## Integrations: Claude Code plugin, pre-commit, GitHub Action
+
+- `plugins/gatelocal/` is the Claude Code plugin, listed by `.claude-plugin/marketplace.json`. Its launcher `plugins/gatelocal/scripts/run-hook.mjs` is a separate program, not part of the CLI: it uses only Node.js built-ins and may run `git rev-parse` and `node`.
+- The plugin runs the gatelocal version pinned in `plugins/gatelocal/package.json`. On a release, publish the new version to npm first, then set the same version in `plugins/gatelocal/.claude-plugin/plugin.json` and that dependency, run `npm install --package-lock-only --ignore-scripts` in `plugins/gatelocal/`, and commit both with the version bump; `tests/plugin.test.ts` fails when they differ.
+- `.pre-commit-hooks.yaml` and `action.yml` call the CLI from this repository; the `action` job in `.github/workflows/ci.yml` runs `action.yml` on every push.

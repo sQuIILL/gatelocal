@@ -1,0 +1,19 @@
+{
+  "description": "Checks Write, Edit and git add calls against the project's gatelocal.yml and logs what it would have blocked (shadow mode). Projects without gatelocal.yml are skipped.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/run-hook.mjs"],
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
