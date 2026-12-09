@@ -1,6 +1,6 @@
 {
   "name": "gatelocal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "description": "Enforce the rules in your AGENTS.md or CLAUDE.md with a local pre-commit hook.",
   "type": "module",

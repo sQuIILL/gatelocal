@@ -1,18 +1,19 @@
-# Rules stated in lgazo/drawio-mcp-server AGENTS.md (line numbers as of 2026-11-27).
+# Rules stated in lgazo/drawio-mcp-server AGENTS.md (line numbers as of 2026-12-09).
 # The Logging discipline section was added on 2026-04-26 (5f8915d).
 # index.ts is allowed whole: AGENTS.md allows only its fatalLog constant, which a path glob cannot express.
 version: 1
 target:
   repo: lgazo/drawio-mcp-server
   doc: AGENTS.md
-  doc_commit: e7ddb4a0e097bbeff58ccc6c673dc076cf069381
+  doc_commit: 6a8161b77563b39550df1bd46f1e66db2edc9802
   since: '2026-04-26'
   pinned: a8be08f1b6458cb939996553c7509a594d11a926
 rules:
   - id: server-no-raw-console
     kind: forbid-added-pattern
     message: Only the allowlisted files may call console.* or write to process.stdout/stderr; use the injected logger.
-    source: AGENTS.md:7, AGENTS.md:9, AGENTS.md:17
+    source: AGENTS.md:7, AGENTS.md:9, AGENTS.md:18
+    reason: AGENTS.md:15 (since 6a8161b) puts src/install/index.ts on the allowlist; install-no-raw-stderr still checks its stderr writes.
     files: ['packages/drawio-mcp-server/src/**/*.ts']
     allow:
       - 'packages/drawio-mcp-server/src/mcp_console_logger.ts'
@@ -20,8 +21,18 @@ rules:
       - 'packages/drawio-mcp-server/src/standard_console_logger.ts'
       - 'packages/drawio-mcp-server/src/index.ts'
       - 'packages/drawio-mcp-server/src/prefetch-assets.ts'
+      - 'packages/drawio-mcp-server/src/install/index.ts'
       - 'packages/drawio-mcp-server/src/**/*.test.ts'
     pattern: '\bconsole\.\w+\s*\(|\bprocess\.(stdout|stderr)\.write\b'
+
+  # install/index.ts is on the allowlist since 6a8161b, but only its --print output may write to
+  # stdout, which a pattern cannot tell apart; its process.stderr.write stays forbidden.
+  - id: install-no-raw-stderr
+    kind: forbid-added-pattern
+    message: The install CLI sends diagnostics through mcp_console_logger; no process.stderr.write.
+    source: AGENTS.md:15, AGENTS.md:18
+    files: ['packages/drawio-mcp-server/src/install/index.ts']
+    pattern: '\bprocess\.stderr\.write\b'
 
   - id: no-test-logger-in-production
     kind: forbid-import
