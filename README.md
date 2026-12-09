@@ -31,7 +31,7 @@ every commit against it, on your machine:
 - **Also before the agent acts.** `hook` checks a Claude Code tool call (an edit, a `git add`)
   with the same rules, first only logging what it would have blocked.
 
-Status: early (0.2.0).
+Status: early (0.3.0).
 
 ## Example
 
