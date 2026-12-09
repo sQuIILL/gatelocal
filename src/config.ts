@@ -73,6 +73,13 @@ export interface ForbidImportRule extends RuleBase {
   modules: string[];
   /** Resolved targets that stay allowed even when `targets` matches. */
   allow_targets: string[];
+  /** Skip `import type` / `export type` and imports whose names are all `type`: they vanish at runtime. */
+  ignore_type_only: boolean;
+  /**
+   * Also flag an added import of an allowed module that itself reaches a forbidden target or
+   * module through relative imports at the change's ref (e.g. feature → helper → other feature).
+   */
+  transitive: boolean;
 }
 
 export interface ForbidAddedPatternRule extends RuleBase {
@@ -134,7 +141,7 @@ export interface Config {
 
 const BASE_KEYS = ['id', 'kind', 'message', 'source', 'files', 'allow', 'level', 'tests', 'reason'];
 const KIND_KEYS: Record<RuleKind, string[]> = {
-  'forbid-import': ['targets', 'modules', 'allow_targets'],
+  'forbid-import': ['targets', 'modules', 'allow_targets', 'ignore_type_only', 'transitive'],
   'forbid-added-pattern': ['pattern', 'flags'],
   'forbid-staged-path': ['on'],
   'require-companion': ['companions'],
@@ -176,6 +183,13 @@ function regex(raw: Raw, key: string, where: string): RegExp {
   } catch (error) {
     return fail(where, `"${key}" is not a valid regex: ${(error as Error).message}`);
   }
+}
+
+function bool(raw: Raw, key: string, where: string): boolean {
+  const v = raw[key];
+  if (v === undefined) return false;
+  if (typeof v !== 'boolean') fail(where, `"${key}" must be true or false`);
+  return v;
 }
 
 function oneOf<T extends string>(raw: Raw, key: string, where: string, values: readonly T[], fallback: T): T {
@@ -267,6 +281,8 @@ function parseRule(raw: unknown, index: number): Rule {
         targets,
         modules,
         allow_targets: globs(r, 'allow_targets', at, []),
+        ignore_type_only: bool(r, 'ignore_type_only', at),
+        transitive: bool(r, 'transitive', at),
       };
     }
     case 'forbid-added-pattern':

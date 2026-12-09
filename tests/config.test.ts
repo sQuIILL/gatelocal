@@ -42,6 +42,8 @@ describe('config', () => {
     ['empty rules', 'version: 1\nrules: []', /non-empty list/],
     ['top-level typo', 'version: 1\nrule: []', /unknown top-level key/],
     ['invalid yaml', 'version: [1', /invalid YAML/],
+    ['non-boolean transitive', "version: 1\nrules:\n  - {id: a, kind: forbid-import, message: m, source: s, files: [x], targets: [y], transitive: 'yes'}", /"transitive" must be true or false/],
+    ['transitive on another kind', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], transitive: true}", /unknown key "transitive"/],
     ['unknown level', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], level: block}", /"level" must be one of shadow, warn, enforce/],
     ['unknown status in on', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], on: [edited]}", /"on" has unknown status edited/],
     ['empty on', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], on: []}", /"on" must not be empty/],

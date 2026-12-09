@@ -28,6 +28,8 @@ every commit against it, on your machine:
   would have caught; `mark` and `stats` track how many findings were real.
 - **Rules that test themselves.** Each rule can carry examples it must flag or allow; a rule file
   whose examples fail is rejected. `coverage` lists the instructions no rule checks yet.
+- **Also before the agent acts.** `hook` checks a Claude Code tool call (an edit, a `git add`)
+  with the same rules, first only logging what it would have blocked.
 
 Status: early (0.2.0).
 
@@ -74,6 +76,7 @@ gatelocal test [--config FILE]
 gatelocal coverage [--repo DIR] [--config FILE] [--base REF] [--strict]
 gatelocal baseline [--repo DIR] [--config FILE] [--commit REF] [--out FILE]
 gatelocal weaken --base REF [--repo DIR] [--config FILE]
+gatelocal hook [--config FILE] [--mode shadow|rules]
 gatelocal mark <id> hit|false [--repo DIR]
 gatelocal stats [--repo DIR]
 gatelocal report [DIR...] [--since DATE]
@@ -89,15 +92,21 @@ gatelocal backtest --since DATE [--repo DIR] [--config FILE] [--out FILE]
   baseline already lists.
 - `test` runs the examples (`tests:`) of every rule and lists rules that have none. Every other
   command runs them too and stops with exit code 2 when one fails.
-- `coverage` reads the documents the rules cite and lists the instructions (paragraphs or list
-  items with never, always, must, required, do not or don't) that no rule cites and that are not
-  listed under `prose:`. It exits with 1 on a citation that points at nothing (missing file, line
-  past the end, blank line), with `--base REF` also when a rule's cited text differs from REF's
-  (the document changed or its lines moved), and with `--strict` also on any instruction not
-  decided yet. A rule file kept outside the repository is compared with REF's documents only.
+- `coverage` reads the documents the rules cite, splits them into sentences and lists the
+  instructions (sentences with never, always, must, required, only, every, do not or don't) that
+  no rule cites and that are not listed under `prose:`. A rule citing one sentence of a
+  paragraph does not cover the paragraph's other sentences. It also lists backticked paths with a
+  `/` and `npm run` scripts the documents name that do not exist (git-ignored paths and patterns
+  are skipped). It exits with 1 on a citation that points at nothing (missing file, line past the
+  end, blank line), with `--base REF` also when a rule's cited text differs from REF's (the
+  document changed or its lines moved), and with `--strict` also on any instruction not decided
+  yet or any missing path or script. A rule file kept outside the repository is compared with
+  REF's documents only.
 - `baseline` records the line-level findings that already exist in the tree at `--commit`
   (default `HEAD`) in `gatelocal.baseline.json` (or `--out`). Only line-level findings are
   recorded: a tracked file at a forbidden path does not excuse staging it again.
+- `hook` checks a coding agent's tool call before it runs; see
+  [As an agent hook](#as-an-agent-hook-claude-code).
 - `weaken` compares the rule file with its version at `REF` and exits with 1 when a rule was
   removed, got a lower `level`, lost globs from `files`, `targets`, `modules`, `companions` or
   `on`, gained exemptions in `allow` or `allow_targets`, or lost `expect: fail` examples. A
@@ -129,6 +138,47 @@ registry. With a global install, use `exec gatelocal check --report-only`.
 
 Start with `--report-only`: findings are shown but the commit goes through. Remove the flag
 once the rules have proven themselves (see [Measuring a rule file](#measuring-a-rule-file)).
+
+## As an agent hook (Claude Code)
+
+A pre-commit hook sees a change only when it is committed. `gatelocal hook` sees it when the
+agent makes it: Claude Code runs it before each `Write`, `Edit` or `Bash` call and passes the call
+on stdin. Register it in the repository's `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./node_modules/.bin/gatelocal hook --mode shadow",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- An edit or a written file is checked with the line rules (`forbid-import`,
+  `forbid-added-pattern`, `require-alongside`) on the lines it brings in. File-level rules do not
+  run: writing a file is not committing it, and one edit never carries its companions.
+- A `Bash` call with `git add` (paths, `.`, `-A`, `-u`) or `git commit -a` is checked with
+  `forbid-staged-path` on the files it would stage. `git -C DIR` and globs are not followed.
+- `--mode shadow` (the default) only logs findings, to the same log as `check`, so `report` and
+  `mark` show how often the hook would have been right before it blocks anything.
+- `--mode rules` follows each rule's level: `enforce` denies the call and tells the agent why,
+  `warn` lets it run and adds the reason to the agent's context, `shadow` only logs.
+- A broken rule file or unreadable input exits with 2, which Claude Code treats as a block;
+  `onFailure: "block"` (Claude Code 2.1.295 or later) does the same for a crash or a timeout.
+  Each call starts Node.js and
+  `tsx`, about 0.5 s on an M-series Mac.
+- The rule file defaults to `gatelocal.yml` at the root of the repository the agent works in.
 
 ## In CI
 
@@ -193,7 +243,7 @@ prose:
 
 | Kind | Flags | Extra keys |
 | --- | --- | --- |
-| `forbid-import` | An added import, re-export, `import()` or `require()` that resolves to a forbidden repo path or module | `targets` (repo path globs), `modules` (specifier globs), `allow_targets` |
+| `forbid-import` | An added import, re-export, `import()` or `require()` that resolves to a forbidden repo path or module | `targets` (repo path globs), `modules` (specifier globs), `allow_targets`, `ignore_type_only` (skip `import type` and imports of only types, which vanish at runtime), `transitive` (also flag an import of an allowed repo module that reaches a forbidden one through its own relative imports; the finding shows the chain) |
 | `forbid-added-pattern` | An added line matching a regex | `pattern`, `flags` |
 | `forbid-staged-path` | A file at a forbidden path whose change status is in `on`; by default every status except `deleted`, so deleting it is allowed | `on` (`added`, `modified`, `deleted`, `renamed`, `copied`, `type_changed`), e.g. `[modified, deleted, renamed]` for append-only migrations |
 | `require-companion` | A changed file without a matching change in each companion glob; `{stem}` is the file name without extension | `companions` |
@@ -310,6 +360,8 @@ On our machine, checking one commit of drawio-mcp-server (5 files, 282 added lin
 - Rules are mechanical: an exception such as "only via this one constant in `index.ts`" cannot
   always be expressed with path globs, so a rule may be looser or stricter than the prose.
 - A clean result means no written rule was broken, not that the change is correct.
+- `forbid-import` resolves relative imports only; `tsconfig` path aliases are not followed, also
+  not by `transitive`.
 - Only use rule files you trust. A rule file is code: a hostile regex can make a check hang.
 
 ## Contributing

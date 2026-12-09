@@ -198,6 +198,17 @@ export function showFile(repo: string, ref: string, path: string): string | null
   return git(repo, ['cat-file', 'blob', spec]);
 }
 
+/** Whether git ignores the repo-relative `path` (`git check-ignore`; exit 1 means it does not). */
+export function isIgnored(repo: string, path: string): boolean {
+  try {
+    git(repo, ['check-ignore', '-q', '--no-index', '--', path]);
+    return true;
+  } catch (error) {
+    if ((error as { status?: number }).status === 1) return false;
+    throw error;
+  }
+}
+
 /** Path of the repository's top folder. */
 export function repoRoot(repo: string): string {
   return git(repo, ['rev-parse', '--show-toplevel']).trim();

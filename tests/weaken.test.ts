@@ -54,6 +54,15 @@ describe('weaken', () => {
     ]);
   });
 
+  it('counts switching off transitive and switching on ignore_type_only as weakenings', () => {
+    const base = BASE.replace("targets: ['src/agents/*.ts']", "targets: ['src/agents/*.ts']\n    transitive: true");
+    const head = BASE.replace("targets: ['src/agents/*.ts']", "targets: ['src/agents/*.ts']\n    ignore_type_only: true");
+    expect(weakenings(parseConfig(base), parseConfig(head)).map((w) => w.what)).toEqual([
+      '"ignore_type_only" switched on',
+      '"transitive" switched off',
+    ]);
+  });
+
   it('accepts a weakening declared by a new reason', () => {
     const base = parseConfig(BASE);
     const head = parseConfig(BASE.replace("files: ['data/*.db']", "files: ['data/*.db']\n    level: shadow\n    reason: Too noisy, measuring again"));

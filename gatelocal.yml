@@ -4,7 +4,9 @@ version: 1
 # Instructions in AGENTS.md that no rule here can check; `gatelocal coverage` lists the rest.
 prose:
   - AGENTS.md:22   # fail closed: enforced by tests/config.test.ts, not by a diff rule
+  - AGENTS.md:23   # added lines only, every finding carries source: behaviour, covered by tests/rules.test.ts
   - AGENTS.md:24   # no private repositories in packs/: needs a person, not a pattern
+  - AGENTS.md:36   # every pack rule cites its line: `npm run eval:packs` and `coverage` on packs check it
 
 rules:
   - id: no-network-in-src

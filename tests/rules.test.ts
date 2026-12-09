@@ -71,9 +71,76 @@ describe('forbid-import', () => {
 
   it('lists imports with line spans', () => {
     expect(listImports('a.tsx', "import React from 'react';\nexport { x } from\n  './x';\n")).toEqual([
-      { specifier: 'react', firstLine: 1, lastLine: 1 },
-      { specifier: './x', firstLine: 2, lastLine: 3 },
+      { specifier: 'react', firstLine: 1, lastLine: 1, typeOnly: false },
+      { specifier: './x', firstLine: 2, lastLine: 3, typeOnly: false },
     ]);
+  });
+
+  it('tells type-only imports from runtime ones', () => {
+    const src = [
+      "import type { A } from './a';",
+      "import { type B, type C } from './b';",
+      "import { type D, e } from './d';",
+      "export type { F } from './f';",
+      "import G, { type H } from './g';",
+      "import './side-effect';",
+    ].join('\n');
+    expect(listImports('x.ts', src).map((i) => [i.specifier, i.typeOnly])).toEqual([
+      ['./a', true],
+      ['./b', true],
+      ['./d', false],
+      ['./f', true],
+      ['./g', false],
+      ['./side-effect', false],
+    ]);
+  });
+
+  it('with ignore_type_only skips imports that vanish at runtime', () => {
+    repo.write('src/agents/b.ts', 'export type B = 1;\nexport const b = 1;\n').commit('b');
+    repo.write('src/agents/a.ts', "import type { B } from './b.js';\nimport { b } from './b.js';\n").stage();
+    const lines = (yaml: string) => check(repo, yaml).map((v) => v.line);
+    expect(lines(rule)).toEqual([1, 2]);
+    expect(lines(`${rule}    ignore_type_only: true\n`)).toEqual([2]);
+  });
+});
+
+describe('forbid-import, transitive', () => {
+  const rule = `
+  - id: agents-isolated
+    kind: forbid-import
+    message: Agents never import other agents
+    source: CLAUDE.md:22
+    files: ['src/agents/*.ts']
+    targets: ['src/agents/*.ts']
+    modules: ['old-sdk']
+    transitive: true
+`;
+
+  it('flags an import of a helper that reaches another agent, with the chain', () => {
+    repo.write('src/agents/b.ts', 'export const b = 1;\n');
+    repo.write('src/utils/helpers.ts', "import { b } from '../agents/b.js';\nexport const p = b;\n");
+    repo.write('src/utils/clean.ts', 'export const c = 1;\n').commit('deps');
+    repo.write('src/agents/a.ts', "import { p } from '../utils/helpers.js';\nimport { c } from '../utils/clean.js';\n").stage();
+    expect(check(repo, rule)).toEqual([
+      expect.objectContaining({ line: 1, detail: 'imports ../utils/helpers.js → src/utils/helpers.ts → src/agents/b.ts' }),
+    ]);
+    expect(check(repo, rule.replace('    transitive: true\n', ''))).toEqual([]);
+  });
+
+  it('follows several hops, stops at cycles, and reaches forbidden modules', () => {
+    repo.write('src/utils/x.ts', "import { y } from './y.js';\nexport const x = y;\n");
+    repo.write('src/utils/y.ts', "import { x } from './x.js';\nimport legacy from 'old-sdk';\nexport const y = 1;\n");
+    repo.write('src/utils/loop.ts', "import { a } from '../agents/a.js';\nexport const l = a;\n").commit('deps');
+    repo.write('src/agents/a.ts', "import { x } from '../utils/x.js';\nimport { l } from '../utils/loop.js';\nexport const a = 1;\n").stage();
+    expect(check(repo, rule).map((v) => v.detail)).toEqual(['imports ../utils/x.js → src/utils/x.ts → src/utils/y.ts → old-sdk']);
+  });
+
+  it('with ignore_type_only does not follow type-only links', () => {
+    repo.write('src/agents/b.ts', 'export type B = 1;\n');
+    repo.write('src/types/shared.ts', "import type { B } from '../agents/b.js';\nexport type I = B;\n").commit('deps');
+    repo.write('src/agents/a.ts', "import { I } from '../types/shared.js';\n").stage();
+    expect(check(repo, rule)).toHaveLength(1);
+    expect(check(repo, `${rule}    ignore_type_only: true\n`)).toEqual([]);
   });
 });
 
