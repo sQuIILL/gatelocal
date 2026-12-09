@@ -17,7 +17,9 @@ export interface RunEvent {
   ref: string;
   findings: number;
 }
-export interface FindingEvent extends Violation {
+/** A logged finding. Logs written before rule levels existed have no `level`. */
+export interface FindingEvent extends Omit<Violation, 'level'> {
+  level?: Violation['level'];
   type: 'finding';
   id: string;
   at: string;

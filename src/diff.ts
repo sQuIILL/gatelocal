@@ -178,3 +178,59 @@ export function commitChanges(repo: string, commit: string): ChangeSet {
   }
   return buildChangeSet(repo, sha, [base, sha], `${sha}:`);
 }
+
+/** Changes from the merge base of `base` and HEAD to HEAD: what a pull request adds. */
+export function rangeChanges(repo: string, base: string): ChangeSet {
+  const head = git(repo, ['rev-parse', '--verify', 'HEAD^{commit}']).trim();
+  const baseSha = git(repo, ['rev-parse', '--verify', `${base}^{commit}`]).trim();
+  const mergeBase = git(repo, ['merge-base', baseSha, head]).trim();
+  return buildChangeSet(repo, `${mergeBase}..${head}`, [mergeBase, head], `${head}:`);
+}
+
+/** Content of `path` at `ref`; null when the path does not exist there or is not a blob. */
+export function showFile(repo: string, ref: string, path: string): string | null {
+  const spec = `${ref}:${path}`;
+  try {
+    if (git(repo, ['cat-file', '-t', spec]).trim() !== 'blob') return null;
+  } catch {
+    return null; // path absent at this ref
+  }
+  return git(repo, ['cat-file', 'blob', spec]);
+}
+
+/** Path of the repository's top folder. */
+export function repoRoot(repo: string): string {
+  return git(repo, ['rev-parse', '--show-toplevel']).trim();
+}
+
+/**
+ * Every file at `ref` that `include` accepts, as if one change had added all of it: each line is
+ * an added line. Files with a NUL byte count as binary and get no added lines. Used to list the
+ * findings that already exist in a tree (`baseline`).
+ */
+export function treeChanges(repo: string, ref: string, include: (path: string) => boolean): ChangeSet {
+  const sha = git(repo, ['rev-parse', '--verify', `${ref}^{commit}`]).trim();
+  const paths = git(repo, ['ls-tree', '-r', '-z', '--name-only', sha])
+    .split('\0')
+    .filter((p) => p !== '' && include(p));
+  const cache = new Map<string, string | null>();
+  const read = (path: string): string | null => {
+    if (!cache.has(path)) cache.set(path, showFile(repo, sha, path));
+    return cache.get(path) ?? null;
+  };
+  return {
+    ref: sha,
+    files: paths.map((path) => {
+      const content = read(path) ?? '';
+      const added =
+        content === '' || content.includes('\0')
+          ? []
+          : content
+              .replace(/\n$/, '')
+              .split('\n')
+              .map((text, i) => ({ line: i + 1, text }));
+      return { path, status: 'added' as const, added };
+    }),
+    readFile: read,
+  };
+}

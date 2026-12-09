@@ -42,10 +42,66 @@ describe('config', () => {
     ['empty rules', 'version: 1\nrules: []', /non-empty list/],
     ['top-level typo', 'version: 1\nrule: []', /unknown top-level key/],
     ['invalid yaml', 'version: [1', /invalid YAML/],
+    ['unknown level', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], level: block}", /"level" must be one of shadow, warn, enforce/],
+    ['unknown status in on', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], on: [edited]}", /"on" has unknown status edited/],
+    ['empty on', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], on: []}", /"on" must not be empty/],
+    ['on for another kind', "version: 1\nrules:\n  - {id: a, kind: forbid-added-pattern, message: m, source: s, files: [x], pattern: a, on: [added]}", /unknown key "on"/],
+    ['tests not a list', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], tests: {}}", /"tests" must be a list/],
+    ['test without expect', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], tests: [{files: [{path: x}]}]}", /"expect" is required/],
+    ['test with bad expect', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], tests: [{expect: maybe, files: [{path: x}]}]}", /"expect" must be one of pass, fail/],
+    ['test without files', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], tests: [{expect: fail, files: []}]}", /"files" must be a non-empty list/],
+    ['test file typo', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], tests: [{expect: fail, files: [{path: x, lines: [a]}]}]}", /unknown key "lines"/],
+    ['deleted test file with lines', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], tests: [{expect: fail, files: [{path: x, status: deleted, add: [a]}]}]}", /a deleted file has no "add" or "content"/],
+    ['empty reason', "version: 1\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x], reason: ''}", /"reason" must be a non-empty string/],
+    ['prose not a list', "version: 1\nprose: AGENTS.md:3\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x]}", /"prose" must be a list of citations/],
+    ['prose without line', "version: 1\nprose: [AGENTS.md]\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x]}", /not a citation like AGENTS.md:12/],
+    ['reversed prose range', "version: 1\nprose: ['AGENTS.md:9-3']\nrules:\n  - {id: a, kind: forbid-staged-path, message: m, source: s, files: [x]}", /empty or reversed line range/],
   ];
   it.each(broken)('throws on %s', (_name, text, message) => {
     expect(() => parseConfig(text)).toThrow(ConfigError);
     expect(() => parseConfig(text)).toThrow(message);
+  });
+
+  it('defaults new keys so older rule files load unchanged', () => {
+    const cfg = parseConfig(ok);
+    expect(cfg.prose).toEqual([]);
+    expect(cfg.rules[0]).toMatchObject({ level: 'enforce', tests: [], on: ['added', 'modified', 'renamed', 'copied', 'type_changed'] });
+    expect(cfg.rules[0]).not.toHaveProperty('reason');
+  });
+
+  it('parses levels, tests, reasons and prose citations', () => {
+    const cfg = parseConfig(`version: 1
+prose: ['AGENTS.md:3', 'CLAUDE.md:10-12, CLAUDE.md:20']
+rules:
+  - id: no-db
+    kind: forbid-staged-path
+    message: m
+    source: CLAUDE.md:40
+    files: ['data/*.db']
+    level: shadow
+    reason: Measuring first
+    tests:
+      - expect: fail
+        files: [{ path: data/a.db }]
+      - expect: pass
+        files: [{ path: data/a.db, status: deleted }, { path: src/a.ts, add: ['x'], content: "y\\nx\\n" }]
+`);
+    expect(cfg.prose).toEqual([
+      { doc: 'AGENTS.md', from: 3, to: 3 },
+      { doc: 'CLAUDE.md', from: 10, to: 12 },
+      { doc: 'CLAUDE.md', from: 20, to: 20 },
+    ]);
+    expect(cfg.rules[0]).toMatchObject({ level: 'shadow', reason: 'Measuring first' });
+    expect(cfg.rules[0].tests).toEqual([
+      { expect: 'fail', files: [{ path: 'data/a.db', status: 'added', add: [], content: '' }] },
+      {
+        expect: 'pass',
+        files: [
+          { path: 'data/a.db', status: 'deleted', add: [], content: null },
+          { path: 'src/a.ts', status: 'added', add: ['x'], content: 'y\nx\n' },
+        ],
+      },
+    ]);
   });
 
   const sha = 'a'.repeat(40);

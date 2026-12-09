@@ -9,7 +9,7 @@ import type { Violation } from '../src/rules/index.js';
 import { TempRepo } from './helpers.js';
 
 const v: Violation = {
-  rule: 'r1', kind: 'forbid-added-pattern', path: 'a.ts', line: 3, message: 'Do not', source: 'AGENTS.md:1', detail: 'bad()',
+  rule: 'r1', kind: 'forbid-added-pattern', path: 'a.ts', line: 3, message: 'Do not', source: 'AGENTS.md:1', detail: 'bad()', level: 'enforce',
 };
 
 describe('finding log', () => {

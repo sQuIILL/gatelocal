@@ -9,7 +9,8 @@ import type { Violation } from './types.js';
 
 export type { Violation } from './types.js';
 
-function checkRule(rule: Rule, changes: ChangeSet): Violation[] {
+/** Findings of one rule on one change set. */
+export function checkRule(rule: Rule, changes: ChangeSet): Violation[] {
   switch (rule.kind) {
     case 'forbid-import':
       return checkForbidImport(rule, changes);
