@@ -1,6 +1,6 @@
 import picomatch from 'picomatch';
 import type { ChangeSet, ChangedFile } from '../diff.js';
-import type { Rule } from '../config.js';
+import type { Level, Rule } from '../config.js';
 
 export interface Violation {
   rule: string;
@@ -12,6 +12,8 @@ export interface Violation {
   source: string;
   /** What exactly was found, e.g. the offending line or the missing companion. */
   detail: string;
+  /** The rule's level when the finding was made. */
+  level: Level;
 }
 
 export type RuleCheck<R extends Rule> = (rule: R, changes: ChangeSet) => Violation[];
@@ -29,5 +31,5 @@ export function coveredFiles(rule: Rule, changes: ChangeSet): ChangedFile[] {
 }
 
 export function violation(rule: Rule, path: string, line: number | null, detail: string): Violation {
-  return { rule: rule.id, kind: rule.kind, path, line, message: rule.message, source: rule.source, detail };
+  return { rule: rule.id, kind: rule.kind, path, line, message: rule.message, source: rule.source, detail, level: rule.level };
 }

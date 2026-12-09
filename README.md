@@ -26,8 +26,10 @@ every commit against it, on your machine:
 - **Local and model-free.** No network calls, no LLM; only read-only `git` commands.
 - **Measured before it blocks.** `backtest` replays a repository's history to show what a rule
   would have caught; `mark` and `stats` track how many findings were real.
+- **Rules that test themselves.** Each rule can carry examples it must flag or allow; a rule file
+  whose examples fail is rejected. `coverage` lists the instructions no rule checks yet.
 
-Status: early (0.1.0).
+Status: early (0.2.0).
 
 ## Example
 
@@ -66,16 +68,41 @@ Then, in the repository you want to check:
 ## Commands
 
 ```text
-gatelocal check [--repo DIR] [--config FILE] [--commit SHA] [--report-only] [--json]
+gatelocal check [--repo DIR] [--config FILE] [--commit SHA | --base REF] [--report-only]
+                [--format text|json|github|sarif] [--baseline FILE]
+gatelocal test [--config FILE]
+gatelocal coverage [--repo DIR] [--config FILE] [--base REF] [--strict]
+gatelocal baseline [--repo DIR] [--config FILE] [--commit REF] [--out FILE]
+gatelocal weaken --base REF [--repo DIR] [--config FILE]
 gatelocal mark <id> hit|false [--repo DIR]
 gatelocal stats [--repo DIR]
 gatelocal report [DIR...] [--since DATE]
 gatelocal backtest --since DATE [--repo DIR] [--config FILE] [--out FILE]
 ```
 
-- `check` checks the staged changes, or one commit against its first parent with `--commit`.
-  It exits with 1 when there are findings, unless `--report-only` is given. The rule file
-  defaults to `gatelocal.yml` in the repository root. `--json` prints machine-readable output.
+- `check` checks the staged changes, one commit against its first parent with `--commit`, or
+  everything the current branch adds on top of `REF` with `--base` (from their merge base).
+  It exits with 1 when a rule with level `enforce` has findings, unless `--report-only` is
+  given. The rule file defaults to `gatelocal.yml` in the repository root. `--format json`
+  (or `--json`) prints machine-readable output, `github` prints GitHub Actions annotations and
+  `sarif` prints SARIF 2.1.0 for code scanning. `--baseline FILE` leaves out findings the
+  baseline already lists.
+- `test` runs the examples (`tests:`) of every rule and lists rules that have none. Every other
+  command runs them too and stops with exit code 2 when one fails.
+- `coverage` reads the documents the rules cite and lists the instructions (paragraphs or list
+  items with never, always, must, required, do not or don't) that no rule cites and that are not
+  listed under `prose:`. It exits with 1 on a citation that points at nothing (missing file, line
+  past the end, blank line), with `--base REF` also when a rule's cited text differs from REF's
+  (the document changed or its lines moved), and with `--strict` also on any instruction not
+  decided yet. A rule file kept outside the repository is compared with REF's documents only.
+- `baseline` records the line-level findings that already exist in the tree at `--commit`
+  (default `HEAD`) in `gatelocal.baseline.json` (or `--out`). Only line-level findings are
+  recorded: a tracked file at a forbidden path does not excuse staging it again.
+- `weaken` compares the rule file with its version at `REF` and exits with 1 when a rule was
+  removed, got a lower `level`, lost globs from `files`, `targets`, `modules`, `companions` or
+  `on`, gained exemptions in `allow` or `allow_targets`, or lost `expect: fail` examples. A
+  changed regex or kind is listed for review. A weakening is accepted when the rule's `reason`
+  changed in the same edit.
 - `mark` records whether a finding was a real problem (`hit`) or a false alarm (`false`).
 - `stats` prints runs, findings and verdicts per ISO week.
 - `report` prints totals for one or more repositories (the current one by default) and lists
@@ -109,10 +136,15 @@ once the rules have proven themselves (see [Measuring a rule file](#measuring-a-
 that has GateLocal installed:
 
 ```sh
-gatelocal check --commit "$COMMIT_SHA"
+gatelocal check --commit "$COMMIT_SHA"                  # one commit
+gatelocal check --base origin/main --format github      # everything a pull request adds
+gatelocal weaken --base origin/main                     # no rule loosened without a reason
+gatelocal coverage --strict --base origin/main          # no instruction undecided, no citation drifted
 ```
 
-This repository checks itself that way against its own [`gatelocal.yml`](gatelocal.yml).
+The job needs the base commit: with `actions/checkout`, set `fetch-depth` so that it is fetched.
+This repository checks itself that way against its own [`gatelocal.yml`](gatelocal.yml) (see
+`.github/workflows/ci.yml`).
 
 ## Rule file
 
@@ -127,14 +159,43 @@ rules:
     modules: ['@unchainedshop/mongodb', '@unchainedshop/mongodb/**']
 ```
 
-Every rule has `id`, `kind`, `message`, `source` (where the repository states the rule),
-`files` (globs the rule applies to) and optionally `allow` (globs exempt from it).
+Every rule has `id`, `kind`, `message`, `source` (where the repository states the rule, as
+`AGENTS.md:46`, `AGENTS.md:46-48` or several separated by commas), `files` (globs the rule
+applies to) and these optional keys:
+
+- `allow`: globs exempt from the rule.
+- `level`: `enforce` (default) fails `check`, `warn` is shown but does not fail it, `shadow` is
+  only logged (and counted in the report), to measure a rule before anyone sees it.
+- `tests`: examples the rule must get right, each a small change set:
+
+  ```yaml
+  tests:
+    - expect: fail
+      files: [{ path: src/agents/a.ts, add: ["import { b } from './b.js';"] }]
+    - expect: pass
+      files:
+        - path: src/agents/a.ts
+          content: "import { s } from './a-schema.js';\n"   # the file after the change
+          add: ["import { s } from './a-schema.js';"]        # lines the change adds
+  ```
+
+  A file's `status` is `added` unless given (`modified`, `deleted`, `renamed`, `copied`,
+  `type_changed`); `content` defaults to the added lines. Files not listed do not exist.
+- `reason`: why the rule was last made weaker; `weaken` accepts a weakening when it changes.
+
+At the top level, `prose:` lists document lines a person decided to leave as prose because no
+rule can check them, so `coverage` stops listing them:
+
+```yaml
+prose:
+  - AGENTS.md:24   # "never add names from private repositories": needs a person
+```
 
 | Kind | Flags | Extra keys |
 | --- | --- | --- |
 | `forbid-import` | An added import, re-export, `import()` or `require()` that resolves to a forbidden repo path or module | `targets` (repo path globs), `modules` (specifier globs), `allow_targets` |
 | `forbid-added-pattern` | An added line matching a regex | `pattern`, `flags` |
-| `forbid-staged-path` | An added or modified file at a forbidden path (deleting it is allowed) | none |
+| `forbid-staged-path` | A file at a forbidden path whose change status is in `on`; by default every status except `deleted`, so deleting it is allowed | `on` (`added`, `modified`, `deleted`, `renamed`, `copied`, `type_changed`), e.g. `[modified, deleted, renamed]` for append-only migrations |
 | `require-companion` | A changed file without a matching change in each companion glob; `{stem}` is the file name without extension | `companions` |
 | `require-alongside` | An added line matching `when` in a file that, after the change, does not match `require` | `when`, `require`, `flags` |
 
@@ -149,8 +210,11 @@ A rule that fires too often gets the hook uninstalled, so measure before blockin
    fate: `still_at_head`, `gone_at_head` (the line was later removed, often a fix),
    `file_gone_at_head`, or `not_line_level`. A removed line is a hint, not proof: refactors
    remove lines too.
-2. Install the hook with `--report-only` and mark each finding with `mark <id> hit|false`.
+2. Install the hook with `--report-only` (or give new rules `level: shadow` or `warn`) and mark
+   each finding with `mark <id> hit|false`.
 3. Read `stats` every week. Block commits only when false alarms are rare.
+4. If the code already breaks a rule in many places, record them with `baseline` and check with
+   `--baseline gatelocal.baseline.json`, so the rule can block new violations from day one.
 
 When coding agents make most commits, the hook's output goes to the agent and you may never see
 it. Once a week, run `report` over every repository that has the hook and mark what it lists:
@@ -213,7 +277,8 @@ linter rule already covers a check, use the linter; GateLocal is for what is lef
 ### Can it generate the rule file from AGENTS.md?
 
 No, by design. A person decides which rules are mechanical and how strict they are. An agent can
-draft `gatelocal.yml`, but review it and run `backtest` before trusting it.
+draft `gatelocal.yml`, but review it and run `backtest` before trusting it. `coverage` shows
+which instructions of the document are not decided yet, so nothing is skipped silently.
 
 ### Will false alarms block my commits?
 

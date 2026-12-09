@@ -17,7 +17,8 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { loadConfig, type Config, type Target } from '../src/config.js';
+import type { Config, Target } from '../src/config.js';
+import { loadCheckedConfig } from '../src/ruletests.js';
 import { diffTsv, docDrift, pinnedBacktestTsv, syncClone } from '../src/eval.js';
 
 // git --since is read in the local time zone; pin it so local and CI runs give the same rows.
@@ -40,7 +41,7 @@ function main(argv: string[]): number {
   let failed = false;
   for (const path of packs) {
     const name = basename(path, '.yml');
-    const config = loadConfig(path);
+    const config = loadCheckedConfig(path);
     if (!config.target) {
       console.log(`${name}: no target, skipped`);
       continue;

@@ -1,5 +1,11 @@
 # GateLocal's own rules, from AGENTS.md. CI checks each pushed commit against them.
 version: 1
+
+# Instructions in AGENTS.md that no rule here can check; `gatelocal coverage` lists the rest.
+prose:
+  - AGENTS.md:22   # fail closed: enforced by tests/config.test.ts, not by a diff rule
+  - AGENTS.md:24   # no private repositories in packs/: needs a person, not a pattern
+
 rules:
   - id: no-network-in-src
     kind: forbid-import
@@ -7,6 +13,13 @@ rules:
     source: AGENTS.md:20
     files: ['src/**/*.ts']
     modules: ['node:http', 'http', 'node:https', 'https', 'node:http2', 'http2', 'node:net', 'net', 'node:dgram', 'dgram', 'node:tls', 'tls', 'undici', 'axios', 'node-fetch', 'got']
+    tests:
+      - expect: fail
+        files: [{ path: src/fetch.ts, add: ["import https from 'node:https';"] }]
+      - expect: fail
+        files: [{ path: src/fetch.ts, add: ["const { request } = require('undici');"] }]
+      - expect: pass
+        files: [{ path: scripts/fetch.ts, add: ["import https from 'node:https';"] }]
 
   - id: child-process-only-in-diff
     kind: forbid-import
@@ -15,3 +28,8 @@ rules:
     files: ['src/**/*.ts']
     allow: ['src/diff.ts']
     modules: ['node:child_process', 'child_process']
+    tests:
+      - expect: fail
+        files: [{ path: src/coverage.ts, add: ["import { execSync } from 'node:child_process';"] }]
+      - expect: pass
+        files: [{ path: src/diff.ts, add: ["import { execFileSync } from 'node:child_process';"] }]

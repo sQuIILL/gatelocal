@@ -27,8 +27,9 @@ npm run eval:packs -- --drift
 
 1. Add the kind to `RULE_KINDS`, its keys to `KIND_KEYS`, its interface to `Rule` and its parsing to `parseRule` in `src/config.ts`.
 2. Add `src/rules/<kind>.ts` exporting a `RuleCheck`, and a case in `checkRule` in `src/rules/index.ts`.
-3. Add tests in `tests/rules.test.ts` and rejection cases in `tests/config.test.ts`.
-4. Document it in the rule kind table in `README.md`.
+3. Add its list keys to `NARROWING_KEYS` or `WIDENING_KEYS` and its regex keys to `REGEX_KEYS` in `src/weaken.ts`, so `weaken` sees them loosened.
+4. Add tests in `tests/rules.test.ts`, rejection cases in `tests/config.test.ts` and a weakening case in `tests/weaken.test.ts`.
+5. Document it in the rule kind table in `README.md`.
 
 ## Changing a pack in packs/
 

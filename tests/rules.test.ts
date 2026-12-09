@@ -116,6 +116,26 @@ describe('forbid-staged-path', () => {
     repo.git('rm', '-q', 'data/old.db');
     expect(check(repo, rule).map((v) => v.detail)).toEqual(['added .env', 'added data/new.db']);
   });
+
+  it('with "on" flags only the listed statuses, deletions included', () => {
+    const migrations = `
+  - id: migrations-append-only
+    kind: forbid-staged-path
+    message: Shipped migrations are never edited; add a new one
+    source: AGENTS.md:9
+    files: ['migrations/*.sql']
+    on: [modified, deleted, renamed]
+`;
+    repo.write('migrations/001.sql', 'a;\n').write('migrations/002.sql', 'b;\n').commit('shipped');
+    repo.write('migrations/001.sql', 'a2;\n').write('migrations/003.sql', 'c;\n').stage();
+    repo.git('rm', '-q', 'migrations/002.sql');
+    expect(check(repo, migrations).map((v) => v.detail)).toEqual(['modified migrations/001.sql', 'deleted migrations/002.sql']);
+  });
+
+  it('carries the rule level on each finding', () => {
+    repo.write('data/new.db', 'b').stage();
+    expect(check(repo, `${rule}    level: warn\n`)).toEqual([expect.objectContaining({ level: 'warn' })]);
+  });
 });
 
 describe('require-companion', () => {
