@@ -34,6 +34,13 @@ const NARROWING_KEYS = ['files', 'targets', 'modules', 'companions', 'on'];
 /** Keys where adding an entry lets more through. */
 const WIDENING_KEYS = ['allow', 'allow_targets'];
 const REGEX_KEYS = ['pattern', 'when', 'require'];
+/** Boolean keys that let more through when switched on, and when switched off. */
+const LOOSER_WHEN_ON = ['ignore_type_only'];
+const LOOSER_WHEN_OFF = ['transitive'];
+
+function boolKey(rule: Rule, key: string): boolean {
+  return (rule as unknown as Record<string, unknown>)[key] === true;
+}
 
 function compareRule(before: Rule, after: Rule): string[] {
   if (before.kind !== after.kind) return [`kind changed from ${before.kind} to ${after.kind} (review)`];
@@ -52,6 +59,8 @@ function compareRule(before: Rule, after: Rule): string[] {
     const b = regexKey(after, key);
     if (a !== b) out.push(`"${key}" changed from ${a ?? 'none'} to ${b ?? 'none'} (review)`);
   }
+  for (const key of LOOSER_WHEN_ON) if (!boolKey(before, key) && boolKey(after, key)) out.push(`"${key}" switched on`);
+  for (const key of LOOSER_WHEN_OFF) if (boolKey(before, key) && !boolKey(after, key)) out.push(`"${key}" switched off`);
   const failing = (r: Rule) => r.tests.filter((t) => t.expect === 'fail').length;
   if (failing(after) < failing(before)) out.push(`"tests" has ${failing(before) - failing(after)} fewer expect: fail case(s)`);
   return out;

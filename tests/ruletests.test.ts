@@ -10,25 +10,25 @@ const rules = (yaml: string) => parseConfig(`version: 1\nrules:\n${yaml}`).rules
 describe('rule tests', () => {
   it('passes when a forbid-import rule flags the bad import and allows the schema', () => {
     const [rule] = rules(`
-  - id: agents-isolated
+  - id: plugins-isolated
     kind: forbid-import
     message: m
     source: CLAUDE.md:26
-    files: ['src/agents/*.ts']
-    targets: ['src/agents/*.ts']
-    allow_targets: ['src/agents/*-schema.ts']
+    files: ['src/plugins/*.ts']
+    targets: ['src/plugins/*.ts']
+    allow_targets: ['src/plugins/*-types.ts']
     tests:
       - expect: fail
-        files: [{ path: src/agents/a.ts, add: ["import { b } from './b.js';"] }]
+        files: [{ path: src/plugins/a.ts, add: ["import { b } from './b.js';"] }]
       - expect: pass
-        files: [{ path: src/agents/a.ts, add: ["import { s } from './a-schema.js';"] }]
+        files: [{ path: src/plugins/a.ts, add: ["import { s } from './a-types.js';"] }]
       - expect: pass
         files:
-          - path: src/agents/a.ts
+          - path: src/plugins/a.ts
             content: "import { b } from './b.js';\\nexport const a = b;\\n"
             add: ['export const a = b;']
 `);
-    expect(runRuleTests(rule)).toEqual({ rule: 'agents-isolated', cases: 3, failures: [] });
+    expect(runRuleTests(rule)).toEqual({ rule: 'plugins-isolated', cases: 3, failures: [] });
   });
 
   it('sees every file of a case, for companion rules', () => {
@@ -37,13 +37,13 @@ describe('rule tests', () => {
     kind: require-companion
     message: m
     source: CLAUDE.md:29
-    files: ['src/types/flow-contracts.ts']
+    files: ['src/api/routes.ts']
     companions: ['tests/*.test.ts']
     tests:
       - expect: fail
-        files: [{ path: src/types/flow-contracts.ts, status: modified, add: ['x'] }]
+        files: [{ path: src/api/routes.ts, status: modified, add: ['x'] }]
       - expect: pass
-        files: [{ path: src/types/flow-contracts.ts, status: modified, add: ['x'] }, { path: tests/a.test.ts, status: modified }]
+        files: [{ path: src/api/routes.ts, status: modified, add: ['x'] }, { path: tests/a.test.ts, status: modified }]
 `);
     expect(runRuleTests(rule).failures).toEqual([]);
   });
@@ -89,7 +89,7 @@ describe('rule tests', () => {
       const path = join(dir, 'gatelocal.yml');
       writeFileSync(
         path,
-        `version: 1\nrules:\n  - id: no-db\n    kind: forbid-staged-path\n    message: m\n    source: CLAUDE.md:1\n    files: ['data/*.db']\n    tests:\n      - expect: fail\n        files: [{ path: data/a.db, status: deleted }]\n`
+        `version: 1\nrules:\n  - id: no-db\n    kind: forbid-staged-path\n    message: m\n    source: CLAUDE.md:1\n    files: ['var/*.db']\n    tests:\n      - expect: fail\n        files: [{ path: var/a.db, status: deleted }]\n`
       );
       expect(() => loadCheckedConfig(path)).toThrow(ConfigError);
       expect(() => loadCheckedConfig(path)).toThrow(/no-db tests\[0\]: expected a finding, got none/);

@@ -26,8 +26,8 @@ npm run eval:packs -- --drift
 ## Adding a rule kind
 
 1. Add the kind to `RULE_KINDS`, its keys to `KIND_KEYS`, its interface to `Rule` and its parsing to `parseRule` in `src/config.ts`.
-2. Add `src/rules/<kind>.ts` exporting a `RuleCheck`, and a case in `checkRule` in `src/rules/index.ts`.
-3. Add its list keys to `NARROWING_KEYS` or `WIDENING_KEYS` and its regex keys to `REGEX_KEYS` in `src/weaken.ts`, so `weaken` sees them loosened.
+2. Add `src/rules/<kind>.ts` exporting a `RuleCheck`, a case in `checkRule` in `src/rules/index.ts`, and decide whether the agent hook runs it (`LINE_KINDS` or `STAGING_KINDS` in `src/hook.ts`).
+3. Add its list keys to `NARROWING_KEYS` or `WIDENING_KEYS`, its regex keys to `REGEX_KEYS` and its boolean keys to `LOOSER_WHEN_ON` or `LOOSER_WHEN_OFF` in `src/weaken.ts`, so `weaken` sees them loosened.
 4. Add tests in `tests/rules.test.ts`, rejection cases in `tests/config.test.ts` and a weakening case in `tests/weaken.test.ts`.
 5. Document it in the rule kind table in `README.md`.
 

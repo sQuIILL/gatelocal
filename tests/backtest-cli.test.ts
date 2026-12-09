@@ -10,7 +10,7 @@ const CONFIG = `version: 1
 rules:
   - id: no-red
     kind: forbid-added-pattern
-    message: Use band-colors helpers
+    message: Use theme color helpers
     source: AGENTS.md:20
     files: ['**/*.tsx']
     pattern: 'bg-red-\\d'
@@ -18,7 +18,7 @@ rules:
     kind: forbid-staged-path
     message: Do not commit databases
     source: CLAUDE.md:46
-    files: ['data/*.db']
+    files: ['var/*.db']
 `;
 
 const CLI = resolve(__dirname, '../src/cli.ts');
@@ -35,7 +35,7 @@ describe('backtest', () => {
     repo = new TempRepo();
     repo.write('a.tsx', '<a className="bg-red-500" />\n<b className="bg-red-600" />\n');
     repo.commit('introduce two reds');
-    repo.write('data/x.db', 'db');
+    repo.write('var/x.db', 'db');
     repo.commit('commit a database');
     repo.write('a.tsx', '<a className={band.alert} />\n<b className="bg-red-600" />\n');
     repo.commit('fix one red');

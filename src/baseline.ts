@@ -5,7 +5,7 @@
  * does not count as new.
  *
  * Only line-level findings are recorded. A file-level rule (a forbidden path, a missing companion)
- * is about the change itself: a tracked `data/x.db` in the tree must not excuse staging it again.
+ * is about the change itself: a tracked `var/x.db` in the tree must not excuse staging it again.
  */
 import { readFileSync } from 'node:fs';
 import type { Config } from './config.js';

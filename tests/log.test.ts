@@ -42,12 +42,12 @@ describe('finding log', () => {
 
 describe('report', () => {
   it('prints location, rule, source and the mark command', () => {
-    const text = formatReport('staged', [v, { ...v, line: null, detail: 'added data/x.db' }], ['abc12345', 'def67890']);
+    const text = formatReport('staged', [v, { ...v, line: null, detail: 'added var/x.db' }], ['abc12345', 'def67890']);
     expect(text).toContain('2 finding(s) in staged changes');
     expect(text).toContain('a.ts:3  [r1]  bad()');
     expect(text).toContain('Do not  (AGENTS.md:1)');
     expect(text).toContain('gatelocal mark abc12345 hit|false');
-    expect(text).toContain('  a.ts  [r1]  added data/x.db');
+    expect(text).toContain('  a.ts  [r1]  added var/x.db');
     expect(formatReport('0123456789abcdef', [])).toBe('GateLocal: no findings in commit 0123456789ab.');
   });
 });

@@ -14,7 +14,7 @@ const RULES = `version: 1
 rules:
   - id: no-red
     kind: forbid-added-pattern
-    message: Use band-colors helpers
+    message: Use theme color helpers
     source: AGENTS.md:3
     files: ['**/*.tsx']
     pattern: 'bg-red-\\d'
@@ -25,10 +25,10 @@ rules:
     kind: forbid-staged-path
     message: Do not commit databases
     source: AGENTS.md:5
-    files: ['data/*.db']
+    files: ['var/*.db']
     level: warn
 `;
-const DOC = '# Rules\n\n- Never use raw red classes.\n\n- Never commit data/*.db.\n\n- Always run the tests.\n';
+const DOC = '# Rules\n\n- Never use raw red classes.\n\n- Never commit var/*.db.\n\n- Always run the tests.\n';
 
 let repo: TempRepo;
 beforeEach(() => {
@@ -39,7 +39,7 @@ afterEach(() => repo.remove());
 
 describe('check levels, range and formats', () => {
   it('a warn finding does not fail the check; an enforce finding does', () => {
-    repo.write('data/x.db', 'db').stage();
+    repo.write('var/x.db', 'db').stage();
     const warnOnly = cli(repo.dir, 'check');
     expect(warnOnly.status).toBe(0);
     expect(warnOnly.stdout).toContain('[no-db]  (warn)');
@@ -53,7 +53,7 @@ describe('check levels, range and formats', () => {
     repo.write('b.tsx', '<b />\n').commit('two');
     const out = cli(repo.dir, 'check', '--base', 'main', '--format', 'github');
     expect(out.status).toBe(1);
-    expect(out.stdout.trim()).toBe('::error file=a.tsx,line=1,title=GateLocal no-red::Use band-colors helpers (AGENTS.md:3): <a className="bg-red-500" />');
+    expect(out.stdout.trim()).toBe('::error file=a.tsx,line=1,title=GateLocal no-red::Use theme color helpers (AGENTS.md:3): <a className="bg-red-500" />');
     expect(cli(repo.dir, 'check', '--base', 'main', '--commit', 'HEAD').status).toBe(2);
     expect(cli(repo.dir, 'check', '--format', 'xml').status).toBe(2);
   });
