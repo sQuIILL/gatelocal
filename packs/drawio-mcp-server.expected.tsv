@@ -1,11 +1,10 @@
 commit	date	subject	rule	path	line	fate	detail
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	106	still_at_head	process.stderr.write(
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	112	gone_at_head	process.stderr.write("`install all` will be wired in a later task\n");
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	117	still_at_head	process.stderr.write(`unsupported host: ${opts.host}\n`);
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	135	still_at_head	process.stdout.write(next.endsWith("\n") ? next : `${next}\n`);
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	139	still_at_head	process.stderr.write(`no change: ${target}\n`);
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	144	still_at_head	process.stderr.write(diff);
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	148	still_at_head	process.stderr.write(diff);
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	149	still_at_head	process.stderr.write(`\nRe-run with --yes to apply changes.\n`);
-e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	154	still_at_head	process.stderr.write(`updated: ${target}\n`);
-cddce603250f	2026-07-07	feat(install): support `all` host and per-host --config-path=host=path	server-no-raw-console	packages/drawio-mcp-server/src/install/index.ts	136	still_at_head	process.stderr.write(`skip ${id}: not installed\n`);
+e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	106	still_at_head	process.stderr.write(
+e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	112	gone_at_head	process.stderr.write("`install all` will be wired in a later task\n");
+e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	117	still_at_head	process.stderr.write(`unsupported host: ${opts.host}\n`);
+e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	139	still_at_head	process.stderr.write(`no change: ${target}\n`);
+e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	144	still_at_head	process.stderr.write(diff);
+e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	148	still_at_head	process.stderr.write(diff);
+e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	149	still_at_head	process.stderr.write(`\nRe-run with --yes to apply changes.\n`);
+e25541a6779c	2026-07-07	feat(install): add codex adapter (TOML round-trip)	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	154	still_at_head	process.stderr.write(`updated: ${target}\n`);
+cddce603250f	2026-07-07	feat(install): support `all` host and per-host --config-path=host=path	install-no-raw-stderr	packages/drawio-mcp-server/src/install/index.ts	136	still_at_head	process.stderr.write(`skip ${id}: not installed\n`);

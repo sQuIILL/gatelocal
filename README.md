@@ -43,8 +43,8 @@ against the "Logging discipline" section of its `AGENTS.md`
 $ gatelocal check --commit cddce603250f --repo ../drawio-mcp-server --config packs/drawio-mcp-server.yml
 GateLocal: 1 finding(s) in commit cddce603250f
 
-  packages/drawio-mcp-server/src/install/index.ts:136  [server-no-raw-console]  process.stderr.write(`skip ${id}: not installed\n`);
-      Only the allowlisted files may call console.* or write to process.stdout/stderr; use the injected logger.  (AGENTS.md:7, AGENTS.md:9, AGENTS.md:17)
+  packages/drawio-mcp-server/src/install/index.ts:136  [install-no-raw-stderr]  process.stderr.write(`skip ${id}: not installed\n`);
+      The install CLI sends diagnostics through mcp_console_logger; no process.stderr.write.  (AGENTS.md:15, AGENTS.md:18)
 ```
 
 ## Quick start
