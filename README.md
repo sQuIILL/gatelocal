@@ -67,6 +67,9 @@ Then, in the repository you want to check:
 3. See what they would have caught: `gatelocal backtest --since <the date the rule was written>`.
 4. Install the pre-commit hook in report-only mode (see [As a pre-commit hook](#as-a-pre-commit-hook)).
 
+With Claude Code, the plugin does steps 1 to 3 with you: `/gatelocal:draft-rules` (see
+[As a Claude Code plugin](#as-a-claude-code-plugin)).
+
 ## Commands
 
 ```text
@@ -139,6 +142,46 @@ registry. With a global install, use `exec gatelocal check --report-only`.
 Start with `--report-only`: findings are shown but the commit goes through. Remove the flag
 once the rules have proven themselves (see [Measuring a rule file](#measuring-a-rule-file)).
 
+With the [pre-commit](https://pre-commit.com) framework, add to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/sQuIILL/gatelocal
+    rev: v0.4.0          # a tag or commit of this repository (0.4.0 or later)
+    hooks:
+      - id: gatelocal
+        args: [--report-only]
+```
+
+pre-commit installs GateLocal with npm on first use. On our machine, pre-commit 4.7.0 with
+npm 11.12.1 failed at that install (npm error `EALLOWGIT`, before GateLocal runs); with npm
+10.9 it worked.
+
+## As a Claude Code plugin
+
+The plugin bundles the agent hook below and two skills. Install it once for all projects:
+
+```text
+/plugin marketplace add sQuIILL/gatelocal
+/plugin install gatelocal@gatelocal
+```
+
+- `/gatelocal:draft-rules` reads the project's `AGENTS.md` or `CLAUDE.md`, sorts its
+  instructions into checkable ones and prose, and writes `gatelocal.yml` with you: each rule
+  with its `source` line, examples, and `level: shadow`. It runs `test`, `coverage` and
+  `backtest` before handing over. You decide which rules stay and how strict they are.
+- `/gatelocal:review-findings` goes through `report` with you and runs `mark` on the verdicts
+  you confirm, then recommends per rule whether to raise its level or narrow it.
+- The hook runs `gatelocal hook --mode shadow` before each `Write`, `Edit`, `MultiEdit` and
+  `Bash` call in a project that has `gatelocal.yml` at its git root: findings are logged,
+  nothing is blocked. Projects without `gatelocal.yml`, and folders outside git, are skipped.
+  It uses the project's own `node_modules/gatelocal` when installed, else the copy Claude Code
+  installed with the plugin. If neither exists, or the rule file is broken, the call is blocked
+  with the reason (fail closed).
+
+To block calls (`--mode rules`), register the hook in the project instead, as in the next
+section, and disable the plugin's hook for that project so calls are not logged twice.
+
 ## As an agent hook (Claude Code)
 
 A pre-commit hook sees a change only when it is committed. `gatelocal hook` sees it when the
@@ -193,6 +236,28 @@ gatelocal coverage --strict --base origin/main          # no instruction undecid
 ```
 
 The job needs the base commit: with `actions/checkout`, set `fetch-depth` so that it is fetched.
+
+Or use the action from this repository, which installs GateLocal itself and needs Node.js on
+the runner (GitHub's hosted runners have it):
+
+```yaml
+on: [pull_request, push]
+jobs:
+  gatelocal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: sQuIILL/gatelocal@v0.4.0   # a tag or commit of this repository (0.4.0 or later)
+        with:
+          weaken: ${{ github.event_name == 'pull_request' }}
+          coverage: ${{ github.event_name == 'pull_request' }}
+```
+
+On a pull request it checks everything the branch adds on top of its base, on a push the
+pushed commit against its parent. Inputs: `base` (another ref to compare with), `config`,
+`report-only`, `weaken`, `coverage`. Findings appear as annotations on the changed lines.
 This repository checks itself that way against its own [`gatelocal.yml`](gatelocal.yml) (see
 `.github/workflows/ci.yml`).
 

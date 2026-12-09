@@ -1,0 +1,14 @@
+{
+  "name": "gatelocal",
+  "displayName": "GateLocal",
+  "version": "0.3.0",
+  "description": "Turn the rules in AGENTS.md or CLAUDE.md into checks: draft gatelocal.yml with you, and log every edit or git add that breaks it, before it is committed. Local, no LLM in the check.",
+  "author": {
+    "name": "Sebastian Piekarczyk",
+    "url": "https://github.com/sQuIILL"
+  },
+  "homepage": "https://github.com/sQuIILL/gatelocal#as-a-claude-code-plugin",
+  "repository": "https://github.com/sQuIILL/gatelocal",
+  "license": "MIT",
+  "keywords": ["agents-md", "claude-md", "pre-commit", "guardrails", "hooks", "lint"]
+}

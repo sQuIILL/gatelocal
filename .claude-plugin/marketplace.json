@@ -1,0 +1,17 @@
+{
+  "name": "gatelocal",
+  "description": "GateLocal: enforce the rules in AGENTS.md or CLAUDE.md on agent edits and commits.",
+  "owner": {
+    "name": "Sebastian Piekarczyk",
+    "url": "https://github.com/sQuIILL"
+  },
+  "plugins": [
+    {
+      "name": "gatelocal",
+      "source": "./plugins/gatelocal",
+      "description": "Draft gatelocal.yml from AGENTS.md or CLAUDE.md, and log every agent edit or git add that breaks it (shadow mode). Projects without gatelocal.yml are skipped.",
+      "category": "development",
+      "tags": ["agents-md", "claude-md", "guardrails", "pre-commit"]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+name: GateLocal
+description: Check a pull request or push against the rules in gatelocal.yml (from AGENTS.md or CLAUDE.md).
+author: Sebastian Piekarczyk
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  base:
+    description: >-
+      Check everything the branch adds on top of this ref (from the merge base). Defaults to the
+      pull request's base commit; on other events the pushed commit is checked against its parent.
+    required: false
+    default: ''
+  config:
+    description: Rule file, relative to the repository root. Defaults to gatelocal.yml.
+    required: false
+    default: ''
+  report-only:
+    description: Show findings as annotations without failing the job.
+    required: false
+    default: 'false'
+  weaken:
+    description: Also fail when a rule was removed or loosened without a changed reason (needs a base).
+    required: false
+    default: 'false'
+  coverage:
+    description: Also run coverage --strict (every instruction decided, no citation drifted; needs a base).
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Install GateLocal
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    - name: Check
+      shell: bash
+      env:
+        GATELOCAL: ${{ github.action_path }}/bin/gatelocal.mjs
+        INPUT_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_REPORT_ONLY: ${{ inputs.report-only }}
+        INPUT_WEAKEN: ${{ inputs.weaken }}
+        INPUT_COVERAGE: ${{ inputs.coverage }}
+      run: |
+        set -euo pipefail
+        config=()
+        if [ -n "$INPUT_CONFIG" ]; then config=(--config "$INPUT_CONFIG"); fi
+        report=()
+        if [ "$INPUT_REPORT_ONLY" = "true" ]; then report=(--report-only); fi
+        if { [ "$INPUT_WEAKEN" = "true" ] || [ "$INPUT_COVERAGE" = "true" ]; } && [ -z "$INPUT_BASE" ]; then
+          echo "::error::GateLocal: weaken and coverage need a base (a pull request, or the base input)."
+          exit 2
+        fi
+        if [ -n "$INPUT_BASE" ]; then
+          if ! git cat-file -e "$INPUT_BASE^{commit}" 2>/dev/null; then
+            echo "::error::GateLocal: base $INPUT_BASE is not in the checkout. Set fetch-depth: 0 on actions/checkout."
+            exit 2
+          fi
+          node "$GATELOCAL" check --base "$INPUT_BASE" --format github ${config[@]+"${config[@]}"} ${report[@]+"${report[@]}"}
+        else
+          node "$GATELOCAL" check --commit "$GITHUB_SHA" --format github ${config[@]+"${config[@]}"} ${report[@]+"${report[@]}"}
+        fi
+        if [ "$INPUT_WEAKEN" = "true" ]; then node "$GATELOCAL" weaken --base "$INPUT_BASE" ${config[@]+"${config[@]}"}; fi
+        if [ "$INPUT_COVERAGE" = "true" ]; then node "$GATELOCAL" coverage --strict --base "$INPUT_BASE" ${config[@]+"${config[@]}"}; fi
