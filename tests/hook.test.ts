@@ -8,24 +8,24 @@ import { TempRepo } from './helpers.js';
 
 const RULES = `version: 1
 rules:
-  - id: agents-isolated
+  - id: plugins-isolated
     kind: forbid-import
-    message: Agents never import other agents
+    message: Plugins never import other plugins
     source: CLAUDE.md:22
-    files: ['src/agents/*.ts']
-    targets: ['src/agents/*.ts']
+    files: ['src/plugins/*.ts']
+    targets: ['src/plugins/*.ts']
   - id: no-red
     kind: forbid-added-pattern
-    message: Use band-colors helpers
+    message: Use theme color helpers
     source: AGENTS.md:20
     files: ['**/*.tsx']
     pattern: 'bg-red-\\d'
     level: warn
   - id: no-db
     kind: forbid-staged-path
-    message: Do not stage databases unless asked
+    message: Do not commit databases
     source: CLAUDE.md:46
-    files: ['data/*.db']
+    files: ['var/*.db']
   - id: contract
     kind: require-companion
     message: Change the API schema with its test
@@ -37,8 +37,8 @@ rules:
 let repo: TempRepo;
 beforeEach(() => {
   repo = new TempRepo();
-  repo.write('src/agents/b.ts', 'export const b = 1;\n').write('src/agents/a.ts', 'export const a = 1;\n');
-  repo.write('data/x.db', 'db').write('src/api/schema.ts', 'export type C = 1;\n').write('gatelocal.yml', RULES);
+  repo.write('src/plugins/b.ts', 'export const b = 1;\n').write('src/plugins/a.ts', 'export const a = 1;\n');
+  repo.write('var/x.db', 'db').write('src/api/schema.ts', 'export type C = 1;\n').write('gatelocal.yml', RULES);
   repo.commit('init');
 });
 afterEach(() => repo.remove());
@@ -65,20 +65,20 @@ describe('addedBetween', () => {
 
 describe('hook', () => {
   it('shadow mode logs a finding of an Edit and prints nothing', () => {
-    const result = runHook(config(), input('Edit', { file_path: join(repo.dir, 'src/agents/a.ts'), old_string: 'export const a = 1;', new_string: "import { b } from './b.js';\nexport const a = b;" }), 'shadow');
+    const result = runHook(config(), input('Edit', { file_path: join(repo.dir, 'src/plugins/a.ts'), old_string: 'export const a = 1;', new_string: "import { b } from './b.js';\nexport const a = b;" }), 'shadow');
     expect(result.output).toBeNull();
-    expect(result.findings).toEqual([expect.objectContaining({ rule: 'agents-isolated', line: 1, detail: 'imports ./b.js → src/agents/b.ts' })]);
+    expect(result.findings).toEqual([expect.objectContaining({ rule: 'plugins-isolated', line: 1, detail: 'imports ./b.js → src/plugins/b.ts' })]);
     const logged = readLog(logPath(repo.dir)).filter((e) => e.type === 'finding');
-    expect(logged).toEqual([expect.objectContaining({ ref: 'hook:Edit', rule: 'agents-isolated' })]);
+    expect(logged).toEqual([expect.objectContaining({ ref: 'hook:Edit', rule: 'plugins-isolated' })]);
   });
 
   it('rules mode denies on an enforce finding and adds context on a warn finding', () => {
-    const deny = runHook(config(), input('Write', { file_path: join(repo.dir, 'src/agents/c.ts'), content: "import { b } from './b.js';\n" }), 'rules');
+    const deny = runHook(config(), input('Write', { file_path: join(repo.dir, 'src/plugins/c.ts'), content: "import { b } from './b.js';\n" }), 'rules');
     expect(deny.output).toEqual({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'deny',
-        permissionDecisionReason: expect.stringContaining('GateLocal [agents-isolated] src/agents/c.ts:1: Agents never import other agents (CLAUDE.md:22)'),
+        permissionDecisionReason: expect.stringContaining('GateLocal [plugins-isolated] src/plugins/c.ts:1: Plugins never import other plugins (CLAUDE.md:22)'),
       },
     });
     const warn = runHook(config(), input('Write', { file_path: join(repo.dir, 'ui/a.tsx'), content: '<a className="bg-red-500" />\n' }), 'rules');
@@ -91,25 +91,25 @@ describe('hook', () => {
   });
 
   it('checks what git add and git commit -a would stage', () => {
-    repo.write('data/x.db', 'db2').write('data/new.db', 'n').write('notes.md', 'n\n');
+    repo.write('var/x.db', 'db2').write('var/new.db', 'n').write('notes.md', 'n\n');
     const staged = (cmd: string) => stagedByCommand(cmd, repo.dir, repo.dir)?.map((f) => `${f.status} ${f.path}`).sort() ?? null;
     expect(staged('npm test')).toBeNull();
     expect(staged('git add notes.md')).toEqual(['added notes.md']);
-    expect(staged('git add src/agents/a.ts')).toEqual([]);
-    expect(staged('npm test && git add -A && git commit -m x')).toEqual(['added data/new.db', 'added notes.md', 'modified data/x.db']);
-    expect(staged('git commit -am "wip"')).toEqual(['modified data/x.db']);
-    expect(staged('git -c core.x=y add data/x.db')).toEqual(['modified data/x.db']);
-    const viaHook = runHook(config(), input('Bash', { command: 'git add data/x.db' }), 'shadow');
-    expect(viaHook.findings.map((v) => v.detail)).toEqual(['modified data/x.db']);
+    expect(staged('git add src/plugins/a.ts')).toEqual([]);
+    expect(staged('npm test && git add -A && git commit -m x')).toEqual(['added notes.md', 'added var/new.db', 'modified var/x.db']);
+    expect(staged('git commit -am "wip"')).toEqual(['modified var/x.db']);
+    expect(staged('git -c core.x=y add var/x.db')).toEqual(['modified var/x.db']);
+    const viaHook = runHook(config(), input('Bash', { command: 'git add var/x.db' }), 'shadow');
+    expect(viaHook.findings.map((v) => v.detail)).toEqual(['modified var/x.db']);
     const result = runHook(config(), input('Bash', { command: 'git add .' }), 'rules');
-    expect(result.findings.map((v) => v.detail).sort()).toEqual(['added data/new.db', 'modified data/x.db']);
+    expect(result.findings.map((v) => v.detail).sort()).toEqual(['added var/new.db', 'modified var/x.db']);
     expect(result.output).toEqual(expect.objectContaining({ hookSpecificOutput: expect.objectContaining({ permissionDecision: 'deny' }) }));
   });
 
   it('ignores other tools, other events and files outside the repository', () => {
-    expect(runHook(config(), input('Read', { file_path: join(repo.dir, 'src/agents/a.ts') }), 'rules').output).toBeNull();
-    expect(runHook(config(), { ...input('Write', { file_path: join(repo.dir, 'src/agents/c.ts'), content: "import { b } from './b.js';\n" }), hook_event_name: 'PostToolUse' }, 'rules').output).toBeNull();
-    expect(runHook(config(), input('Write', { file_path: '/tmp/elsewhere/src/agents/c.ts', content: "import { b } from './b.js';\n" }), 'rules').output).toBeNull();
+    expect(runHook(config(), input('Read', { file_path: join(repo.dir, 'src/plugins/a.ts') }), 'rules').output).toBeNull();
+    expect(runHook(config(), { ...input('Write', { file_path: join(repo.dir, 'src/plugins/c.ts'), content: "import { b } from './b.js';\n" }), hook_event_name: 'PostToolUse' }, 'rules').output).toBeNull();
+    expect(runHook(config(), input('Write', { file_path: '/tmp/elsewhere/src/plugins/c.ts', content: "import { b } from './b.js';\n" }), 'rules').output).toBeNull();
   });
 });
 
@@ -119,7 +119,7 @@ describe('hook CLI', () => {
   const run = (stdin: string, ...args: string[]) => spawnSync(TSX, [CLI, 'hook', ...args], { cwd: repo.dir, input: stdin, encoding: 'utf8' });
 
   it('prints the deny decision in rules mode and nothing in shadow mode', () => {
-    const event = JSON.stringify(input('Write', { file_path: join(repo.dir, 'src/agents/c.ts'), content: "import { b } from './b.js';\n" }));
+    const event = JSON.stringify(input('Write', { file_path: join(repo.dir, 'src/plugins/c.ts'), content: "import { b } from './b.js';\n" }));
     const rules = run(event, '--mode', 'rules');
     expect(rules.status).toBe(0);
     expect(JSON.parse(rules.stdout).hookSpecificOutput.permissionDecision).toBe('deny');

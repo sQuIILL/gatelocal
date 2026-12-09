@@ -10,17 +10,17 @@ import { TempRepo } from './helpers.js';
 
 const config = parseConfig(`version: 1
 rules:
-  - id: agents
+  - id: plugins
     kind: forbid-import
     message: m
     source: CLAUDE.md:26
-    files: ['src/agents/*.ts']
-    targets: ['src/agents/*.ts']
+    files: ['src/plugins/*.ts']
+    targets: ['src/plugins/*.ts']
   - id: no-db
     kind: forbid-staged-path
     message: m
     source: CLAUDE.md:75
-    files: ['data/*.db']
+    files: ['var/*.db']
 `);
 
 describe('baseline', () => {
@@ -29,20 +29,20 @@ describe('baseline', () => {
 
   it('records existing line-level findings only and lets a rewritten known import through', () => {
     repo = new TempRepo();
-    repo.write('src/agents/b.ts', 'export const b = 1;\nexport const b2 = 2;\n');
-    repo.write('src/agents/a.ts', "import { b } from './b.js';\nexport const a = b;\n");
-    repo.write('data/x.db', 'binary\0data');
+    repo.write('src/plugins/b.ts', 'export const b = 1;\nexport const b2 = 2;\n');
+    repo.write('src/plugins/a.ts', "import { b } from './b.js';\nexport const a = b;\n");
+    repo.write('var/x.db', 'binary\0data');
     repo.commit('existing violations');
     const baseline = buildBaseline(repo.dir, config);
-    expect(baseline.entries).toEqual([{ rule: 'agents', path: 'src/agents/a.ts', detail: 'imports ./b.js → src/agents/b.ts' }]);
+    expect(baseline.entries).toEqual([{ rule: 'plugins', path: 'src/plugins/a.ts', detail: 'imports ./b.js → src/plugins/b.ts' }]);
 
-    repo.write('src/agents/c.ts', 'export const c = 1;\n');
-    repo.write('src/agents/a.ts', "import { b, b2 } from './b.js';\nimport { c } from './c.js';\nexport const a = b + b2 + c;\n");
-    repo.write('data/x.db', 'changed\0data');
+    repo.write('src/plugins/c.ts', 'export const c = 1;\n');
+    repo.write('src/plugins/a.ts', "import { b, b2 } from './b.js';\nimport { c } from './c.js';\nexport const a = b + b2 + c;\n");
+    repo.write('var/x.db', 'changed\0data');
     repo.stage();
     const { kept, known } = applyBaseline(runRules(config, stagedChanges(repo.dir)), baseline);
-    expect(known.map((v) => v.detail)).toEqual(['imports ./b.js → src/agents/b.ts']);
-    expect(kept.map((v) => v.detail)).toEqual(['modified data/x.db', 'imports ./c.js → src/agents/c.ts']);
+    expect(known.map((v) => v.detail)).toEqual(['imports ./b.js → src/plugins/b.ts']);
+    expect(kept.map((v) => v.detail)).toEqual(['imports ./c.js → src/plugins/c.ts', 'modified var/x.db']);
   });
 
   it('rejects a baseline file of the wrong shape', () => {

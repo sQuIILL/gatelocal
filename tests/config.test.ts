@@ -8,10 +8,10 @@ rules:
     kind: forbid-staged-path
     message: Do not commit databases
     source: CLAUDE.md:40
-    files: ['data/*.db']
+    files: ['var/*.db']
   - id: colors
     kind: forbid-added-pattern
-    message: Use band-colors helpers
+    message: Use theme color helpers
     source: AGENTS.md:20
     files: ['features/**/*.tsx']
     allow: ['**/*.test.tsx']
@@ -23,7 +23,7 @@ describe('config', () => {
   it('parses valid rules with defaults', () => {
     const cfg = parseConfig(ok);
     expect(cfg.rules).toHaveLength(2);
-    expect(cfg.rules[0]).toMatchObject({ id: 'no-db', allow: [], files: ['data/*.db'] });
+    expect(cfg.rules[0]).toMatchObject({ id: 'no-db', allow: [], files: ['var/*.db'] });
     const colors = cfg.rules[1];
     if (colors.kind !== 'forbid-added-pattern') throw new Error('wrong kind');
     expect(colors.pattern.test('BG-RED-500')).toBe(true);
@@ -79,14 +79,14 @@ rules:
     kind: forbid-staged-path
     message: m
     source: CLAUDE.md:40
-    files: ['data/*.db']
+    files: ['var/*.db']
     level: shadow
     reason: Measuring first
     tests:
       - expect: fail
-        files: [{ path: data/a.db }]
+        files: [{ path: var/a.db }]
       - expect: pass
-        files: [{ path: data/a.db, status: deleted }, { path: src/a.ts, add: ['x'], content: "y\\nx\\n" }]
+        files: [{ path: var/a.db, status: deleted }, { path: src/a.ts, add: ['x'], content: "y\\nx\\n" }]
 `);
     expect(cfg.prose).toEqual([
       { doc: 'AGENTS.md', from: 3, to: 3 },
@@ -95,11 +95,11 @@ rules:
     ]);
     expect(cfg.rules[0]).toMatchObject({ level: 'shadow', reason: 'Measuring first' });
     expect(cfg.rules[0].tests).toEqual([
-      { expect: 'fail', files: [{ path: 'data/a.db', status: 'added', add: [], content: '' }] },
+      { expect: 'fail', files: [{ path: 'var/a.db', status: 'added', add: [], content: '' }] },
       {
         expect: 'pass',
         files: [
-          { path: 'data/a.db', status: 'deleted', add: [], content: null },
+          { path: 'var/a.db', status: 'deleted', add: [], content: null },
           { path: 'src/a.ts', status: 'added', add: ['x'], content: 'y\nx\n' },
         ],
       },

@@ -221,12 +221,12 @@ applies to) and these optional keys:
   ```yaml
   tests:
     - expect: fail
-      files: [{ path: src/agents/a.ts, add: ["import { b } from './b.js';"] }]
+      files: [{ path: src/plugins/a.ts, add: ["import { b } from './b.js';"] }]
     - expect: pass
       files:
-        - path: src/agents/a.ts
-          content: "import { s } from './a-schema.js';\n"   # the file after the change
-          add: ["import { s } from './a-schema.js';"]        # lines the change adds
+        - path: src/plugins/a.ts
+          content: "import { s } from './a-types.js';\n"   # the file after the change
+          add: ["import { s } from './a-types.js';"]        # lines the change adds
   ```
 
   A file's `status` is `added` unless given (`modified`, `deleted`, `renamed`, `copied`,

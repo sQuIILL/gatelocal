@@ -19,52 +19,52 @@ afterEach(() => repo.remove());
 
 describe('forbid-import', () => {
   const rule = `
-  - id: agents-isolated
+  - id: plugins-isolated
     kind: forbid-import
-    message: Agents never import other agents
+    message: Plugins never import other plugins
     source: CLAUDE.md:22
-    files: ['src/agents/*.ts']
-    targets: ['src/agents/*.ts']
-    allow_targets: ['src/agents/*-schema.ts']
+    files: ['src/plugins/*.ts']
+    targets: ['src/plugins/*.ts']
+    allow_targets: ['src/plugins/*-types.ts']
     modules: ['openai/legacy']
 `;
 
-  it('flags a new import of another agent, resolving .js to .ts', () => {
-    repo.write('src/agents/b.ts', 'export const b = 1;\n').commit('b');
-    repo.write('src/agents/a.ts', "import { b } from './b.js';\nexport const a = b;\n").stage();
+  it('flags a new import of another plugin, resolving .js to .ts', () => {
+    repo.write('src/plugins/b.ts', 'export const b = 1;\n').commit('b');
+    repo.write('src/plugins/a.ts', "import { b } from './b.js';\nexport const a = b;\n").stage();
     expect(check(repo, rule)).toEqual([
-      expect.objectContaining({ rule: 'agents-isolated', path: 'src/agents/a.ts', line: 1, detail: 'imports ./b.js → src/agents/b.ts' }),
+      expect.objectContaining({ rule: 'plugins-isolated', path: 'src/plugins/a.ts', line: 1, detail: 'imports ./b.js → src/plugins/b.ts' }),
     ]);
   });
 
   it('allows schema files, utils and the file itself', () => {
-    repo.write('src/agents/a-schema.ts', 'export const s = 1;\n').write('src/utils/u.ts', 'export const u = 1;\n').commit('deps');
+    repo.write('src/plugins/a-types.ts', 'export const s = 1;\n').write('src/utils/u.ts', 'export const u = 1;\n').commit('deps');
     repo
-      .write('src/agents/a.ts', "import { s } from './a-schema.js';\nimport { u } from '../utils/u.js';\nexport const a = s + u;\n")
+      .write('src/plugins/a.ts', "import { s } from './a-types.js';\nimport { u } from '../utils/u.js';\nexport const a = s + u;\n")
       .stage();
     expect(check(repo, rule)).toEqual([]);
   });
 
   it('does not re-report an import that was already there', () => {
-    repo.write('src/agents/b.ts', 'export const b = 1;\n');
-    repo.write('src/agents/a.ts', "import { b } from './b.js';\nexport const a = b;\n").commit('legacy');
-    repo.write('src/agents/a.ts', "import { b } from './b.js';\nexport const a = b + 1;\n").stage();
+    repo.write('src/plugins/b.ts', 'export const b = 1;\n');
+    repo.write('src/plugins/a.ts', "import { b } from './b.js';\nexport const a = b;\n").commit('legacy');
+    repo.write('src/plugins/a.ts', "import { b } from './b.js';\nexport const a = b + 1;\n").stage();
     expect(check(repo, rule)).toEqual([]);
   });
 
   it('catches multi-line imports, dynamic import, require and re-export of modules', () => {
-    repo.write('src/agents/b.ts', 'export const b = 1;\n').commit('b');
+    repo.write('src/plugins/b.ts', 'export const b = 1;\n').commit('b');
     repo
       .write(
-        'src/agents/a.ts',
+        'src/plugins/a.ts',
         "import {\n  b,\n} from './b';\nexport * from 'openai/legacy';\nconst x = await import('./b.js');\nconst y = require('openai/legacy');\n// import './b.js'\n"
       )
       .stage();
     const found = check(repo, rule).map((v) => [v.line, v.detail]);
     expect(found).toEqual([
-      [1, 'imports ./b → src/agents/b.ts'],
+      [1, 'imports ./b → src/plugins/b.ts'],
       [4, 'imports openai/legacy'],
-      [5, 'imports ./b.js → src/agents/b.ts'],
+      [5, 'imports ./b.js → src/plugins/b.ts'],
       [6, 'imports openai/legacy'],
     ]);
   });
@@ -96,8 +96,8 @@ describe('forbid-import', () => {
   });
 
   it('with ignore_type_only skips imports that vanish at runtime', () => {
-    repo.write('src/agents/b.ts', 'export type B = 1;\nexport const b = 1;\n').commit('b');
-    repo.write('src/agents/a.ts', "import type { B } from './b.js';\nimport { b } from './b.js';\n").stage();
+    repo.write('src/plugins/b.ts', 'export type B = 1;\nexport const b = 1;\n').commit('b');
+    repo.write('src/plugins/a.ts', "import type { B } from './b.js';\nimport { b } from './b.js';\n").stage();
     const lines = (yaml: string) => check(repo, yaml).map((v) => v.line);
     expect(lines(rule)).toEqual([1, 2]);
     expect(lines(`${rule}    ignore_type_only: true\n`)).toEqual([2]);
@@ -106,23 +106,23 @@ describe('forbid-import', () => {
 
 describe('forbid-import, transitive', () => {
   const rule = `
-  - id: agents-isolated
+  - id: plugins-isolated
     kind: forbid-import
-    message: Agents never import other agents
+    message: Plugins never import other plugins
     source: CLAUDE.md:22
-    files: ['src/agents/*.ts']
-    targets: ['src/agents/*.ts']
+    files: ['src/plugins/*.ts']
+    targets: ['src/plugins/*.ts']
     modules: ['old-sdk']
     transitive: true
 `;
 
-  it('flags an import of a helper that reaches another agent, with the chain', () => {
-    repo.write('src/agents/b.ts', 'export const b = 1;\n');
-    repo.write('src/utils/helpers.ts', "import { b } from '../agents/b.js';\nexport const p = b;\n");
+  it('flags an import of a helper that reaches another plugin, with the chain', () => {
+    repo.write('src/plugins/b.ts', 'export const b = 1;\n');
+    repo.write('src/utils/helpers.ts', "import { b } from '../plugins/b.js';\nexport const p = b;\n");
     repo.write('src/utils/clean.ts', 'export const c = 1;\n').commit('deps');
-    repo.write('src/agents/a.ts', "import { p } from '../utils/helpers.js';\nimport { c } from '../utils/clean.js';\n").stage();
+    repo.write('src/plugins/a.ts', "import { p } from '../utils/helpers.js';\nimport { c } from '../utils/clean.js';\n").stage();
     expect(check(repo, rule)).toEqual([
-      expect.objectContaining({ line: 1, detail: 'imports ../utils/helpers.js → src/utils/helpers.ts → src/agents/b.ts' }),
+      expect.objectContaining({ line: 1, detail: 'imports ../utils/helpers.js → src/utils/helpers.ts → src/plugins/b.ts' }),
     ]);
     expect(check(repo, rule.replace('    transitive: true\n', ''))).toEqual([]);
   });
@@ -130,15 +130,15 @@ describe('forbid-import, transitive', () => {
   it('follows several hops, stops at cycles, and reaches forbidden modules', () => {
     repo.write('src/utils/x.ts', "import { y } from './y.js';\nexport const x = y;\n");
     repo.write('src/utils/y.ts', "import { x } from './x.js';\nimport legacy from 'old-sdk';\nexport const y = 1;\n");
-    repo.write('src/utils/loop.ts', "import { a } from '../agents/a.js';\nexport const l = a;\n").commit('deps');
-    repo.write('src/agents/a.ts', "import { x } from '../utils/x.js';\nimport { l } from '../utils/loop.js';\nexport const a = 1;\n").stage();
+    repo.write('src/utils/loop.ts', "import { a } from '../plugins/a.js';\nexport const l = a;\n").commit('deps');
+    repo.write('src/plugins/a.ts', "import { x } from '../utils/x.js';\nimport { l } from '../utils/loop.js';\nexport const a = 1;\n").stage();
     expect(check(repo, rule).map((v) => v.detail)).toEqual(['imports ../utils/x.js → src/utils/x.ts → src/utils/y.ts → old-sdk']);
   });
 
   it('with ignore_type_only does not follow type-only links', () => {
-    repo.write('src/agents/b.ts', 'export type B = 1;\n');
-    repo.write('src/types/shared.ts', "import type { B } from '../agents/b.js';\nexport type I = B;\n").commit('deps');
-    repo.write('src/agents/a.ts', "import { I } from '../types/shared.js';\n").stage();
+    repo.write('src/plugins/b.ts', 'export type B = 1;\n');
+    repo.write('src/types/shared.ts', "import type { B } from '../plugins/b.js';\nexport type I = B;\n").commit('deps');
+    repo.write('src/plugins/a.ts', "import { I } from '../types/shared.js';\n").stage();
     expect(check(repo, rule)).toHaveLength(1);
     expect(check(repo, `${rule}    ignore_type_only: true\n`)).toEqual([]);
   });
@@ -146,9 +146,9 @@ describe('forbid-import, transitive', () => {
 
 describe('forbid-added-pattern', () => {
   const rule = `
-  - id: band-colors
+  - id: theme-colors
     kind: forbid-added-pattern
-    message: Use band-colors helpers
+    message: Use theme color helpers
     source: AGENTS.md:20
     files: ['features/**/*.tsx']
     allow: ['**/*.test.tsx']
@@ -172,16 +172,16 @@ describe('forbid-staged-path', () => {
   const rule = `
   - id: no-db
     kind: forbid-staged-path
-    message: Do not stage databases unless asked
+    message: Do not commit databases
     source: CLAUDE.md:46
-    files: ['data/*.db', '.env']
+    files: ['var/*.db', '.env']
 `;
 
   it('flags added and modified files but not deletions', () => {
-    repo.write('data/old.db', 'a').commit('db');
-    repo.write('data/new.db', 'b').write('.env', 'K=1\n').stage();
-    repo.git('rm', '-q', 'data/old.db');
-    expect(check(repo, rule).map((v) => v.detail)).toEqual(['added .env', 'added data/new.db']);
+    repo.write('var/old.db', 'a').commit('db');
+    repo.write('var/new.db', 'b').write('.env', 'K=1\n').stage();
+    repo.git('rm', '-q', 'var/old.db');
+    expect(check(repo, rule).map((v) => v.detail)).toEqual(['added .env', 'added var/new.db']);
   });
 
   it('with "on" flags only the listed statuses, deletions included', () => {
@@ -200,53 +200,53 @@ describe('forbid-staged-path', () => {
   });
 
   it('carries the rule level on each finding', () => {
-    repo.write('data/new.db', 'b').stage();
+    repo.write('var/new.db', 'b').stage();
     expect(check(repo, `${rule}    level: warn\n`)).toEqual([expect.objectContaining({ level: 'warn' })]);
   });
 });
 
 describe('require-companion', () => {
   const rule = `
-  - id: agent-test
+  - id: plugin-test
     kind: require-companion
-    message: Change the contract together with the agent, its test and FLOWS.md
+    message: Change a plugin together with its test and CHANGELOG.md
     source: CLAUDE.md:28
-    files: ['src/agents/*.ts']
-    companions: ['tests/{stem}*.test.ts', 'FLOWS.md']
+    files: ['src/plugins/*.ts']
+    companions: ['tests/{stem}*.test.ts', 'CHANGELOG.md']
 `;
 
   it('reports each missing companion', () => {
-    repo.write('src/agents/ranker.ts', 'x\n').stage();
+    repo.write('src/plugins/parser.ts', 'x\n').stage();
     expect(check(repo, rule).map((v) => v.detail)).toEqual([
-      'no change matching tests/ranker*.test.ts',
-      'no change matching FLOWS.md',
+      'no change matching tests/parser*.test.ts',
+      'no change matching CHANGELOG.md',
     ]);
   });
 
   it('passes when companions changed too', () => {
-    repo.write('src/agents/ranker.ts', 'x\n').write('tests/ranker-gate.test.ts', 't\n').write('FLOWS.md', 'f\n').stage();
+    repo.write('src/plugins/parser.ts', 'x\n').write('tests/parser-gate.test.ts', 't\n').write('CHANGELOG.md', 'f\n').stage();
     expect(check(repo, rule)).toEqual([]);
   });
 });
 
 describe('require-alongside', () => {
   const rule = `
-  - id: strict-schema
+  - id: request-timeout
     kind: require-alongside
-    message: Every OpenAI call uses json_schema with strict true
+    message: Every HTTP request sets a timeout
     source: CLAUDE.md:31
     files: ['src/**/*.ts']
-    when: 'chat\\.completions\\.create\\('
-    require: 'strict:\\s*true'
+    when: 'http\\.request\\('
+    require: 'timeout:\\s*\\d'
 `;
 
-  it('flags a new call in a file without strict: true', () => {
-    repo.write('src/a.ts', 'const x = 1;\nawait client.chat.completions.create({ model });\n').stage();
+  it('flags a new call in a file without a timeout', () => {
+    repo.write('src/a.ts', 'const x = 1;\nawait http.request({ url });\n').stage();
     expect(check(repo, rule)).toEqual([expect.objectContaining({ path: 'src/a.ts', line: 2 })]);
   });
 
-  it('passes when the file has strict: true anywhere', () => {
-    repo.write('src/a.ts', 'const s = { strict: true };\nawait client.chat.completions.create({ s });\n').stage();
+  it('passes when the file has a timeout anywhere', () => {
+    repo.write('src/a.ts', 'const s = { timeout: 5 };\nawait http.request({ s });\n').stage();
     expect(check(repo, rule)).toEqual([]);
   });
 });
