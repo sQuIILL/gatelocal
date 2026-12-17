@@ -24,6 +24,8 @@ every commit against it, on your machine:
 
 - **Only new code.** It checks the lines a change adds, so existing code that breaks a rule is
   not re-reported.
+- **Rules a text pattern cannot express.** Files that must change together, a call that needs a
+  companion line, relative imports resolved to the file they point at.
 - **Traceable.** Every rule points to the line of the document it comes from (`source: AGENTS.md:46`).
 - **Local and model-free.** No network calls, no LLM; only read-only `git` commands.
 - **Measured before it blocks.** `backtest` replays a repository's history to show what a rule
@@ -390,6 +392,20 @@ A linter checks code against its own rule set. GateLocal checks a change against
 repository wrote in prose, and links each finding to that line. It also has rules a linter does
 not express well: paths that must never be committed and files that must change together. If a
 linter rule already covers a check, use the linter; GateLocal is for what is left.
+
+### How is it different from Ratchet?
+
+[Ratchet](https://github.com/itsthecsguy/ratchet) also turns `AGENTS.md` and `CLAUDE.md` rules
+into checks, lints those files for instructions no rule covers, and checks added lines at commit
+time. Its strength is the other end: it blocks shell commands, file writes and MCP calls inside
+nine coding agents before they run. If that is what you need, use Ratchet.
+
+GateLocal stays at the commit and is built around two things Ratchet's README and guide do not
+describe (as of December 2026; they list an AST engine as not built): rules about how files
+relate, such as files that must change together and relative imports resolved to the file they
+point at, and a verdict on every single finding
+(`mark` it real or false, `report` the totals per rule), so a rule blocks only once its record
+shows it catches real problems.
 
 ### Can it generate the rule file from AGENTS.md?
 
